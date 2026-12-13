@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sierra Suroeste trip, December 21 to 27</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --bg: #f6f3ee; --card: #ffffff; --ink: #2b2a27; --muted: #6f6a61; --line: #e2dcd2;
+    --accent: #b4532a; --accent-soft: #f5e3d9; --done: #3d7a4f; --done-soft: #e1f0e5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 16px 20px 8px; position: relative; }
+  .langs { float: right; display: flex; gap: 4px; margin-left: 12px; }
+  .langs button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: .85rem; cursor: pointer; }
+  .langs button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  header h1 { margin: 0; font-size: 1.35rem; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: .92rem; }
+  .progress { margin-top: 8px; font-size: .9rem; color: var(--muted); }
+  .progress b { color: var(--ink); }
+  nav { display: flex; gap: 8px; overflow-x: auto; padding: 10px 20px 14px; position: sticky; top: 0; background: var(--bg); z-index: 1000; border-bottom: 1px solid var(--line); }
+  nav button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 8px 12px; font: inherit; cursor: pointer; text-align: left; min-width: 104px; }
+  nav button .d { display: block; font-weight: 600; font-size: .95rem; }
+  nav button .s { display: block; font-size: .75rem; color: var(--muted); white-space: nowrap; }
+  nav button.active { border-color: var(--accent); background: var(--accent-soft); }
+  nav button.done { border-color: var(--done); }
+  nav button.done .d::after { content: " ✓"; color: var(--done); }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 20px 60px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 4px; font-size: 1.15rem; }
+  .card h3 { margin: 0 0 10px; font-size: 1rem; }
+  .sub { color: var(--muted); margin: 0 0 10px; font-size: .93rem; }
+  .daytop { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  label.toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: .92rem; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: var(--bg); user-select: none; }
+  label.toggle input { width: 18px; height: 18px; accent-color: var(--done); }
+  label.toggle.on { background: var(--done-soft); border-color: var(--done); color: var(--done); font-weight: 600; }
+  #map { height: 440px; border-radius: 10px; border: 1px solid var(--line); }
+  @media (max-width: 860px) { #map { height: 340px; } }
+  .totals { display: flex; gap: 12px; margin: 12px 0; }
+  .totals div { flex: 1; background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
+  .totals .n { font-size: 1.35rem; font-weight: 700; color: var(--accent); display: block; }
+  .totals .l { font-size: .8rem; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: .8rem; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .legno { display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .72rem; text-align: center; line-height: 20px; margin-right: 6px; }
+  ul.timeline { list-style: none; margin: 0; padding: 0; }
+  ul.timeline li { display: grid; grid-template-columns: 54px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  ul.timeline li:last-child { border-bottom: 0; }
+  ul.timeline .t { font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .town { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .town.visited { border-color: var(--done); background: #fbfdfb; }
+  .town .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .town h4 { margin: 0; font-size: 1rem; }
+  .town .meta { font-size: .8rem; color: var(--muted); }
+  .town p { margin: 8px 0; font-size: .9rem; }
+  textarea { width: 100%; min-height: 84px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; font-size: .92rem; resize: vertical; background: #fffdfa; }
+  .saved { font-size: .75rem; color: var(--muted); height: 1em; display: block; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tools button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: .85rem; cursor: pointer; }
+  .note { font-size: .82rem; color: var(--muted); margin: 10px 0 0; }
+  .lbl { background: rgba(255,255,255,.9); border: 0; box-shadow: none; font-size: 11px; padding: 1px 4px; }
+  .stopicon { background: var(--accent); color: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 22px; text-align: center; font-size: 12px; font-weight: 700; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .stopicon.v { background: var(--done); }
+</style>
+</head>
+<body>
+<header>
+  <div class="langs"><button data-lang="en">English</button><button data-lang="es">Español</button></div>
+  <h1 data-i18n="h1"></h1>
+  <p data-i18n="intro"></p>
+  <div class="progress" id="progress"></div>
+</header>
+<nav id="days"></nav>
+<main>
+  <section>
+    <div class="card">
+      <div class="daytop">
+        <div>
+          <h2 id="dayTitle"></h2>
+          <p class="sub" id="daySummary"></p>
+        </div>
+        <label class="toggle" id="dayDoneLbl"><input type="checkbox" id="dayDone"> <span data-i18n="dayDone"></span></label>
+      </div>
+      <div id="map"></div>
+      <div id="routeBox"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="plan"></h3>
+      <ul class="timeline" id="timeline"></ul>
+    </div>
+  </section>
+  <section>
+    <div class="card">
+      <h3 data-i18n="towns"></h3>
+      <div id="towns"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="notes"></h3>
+      <p class="sub" data-i18n="notesSub"></p>
+      <div class="tools">
+        <button id="exportBtn" data-i18n="export"></button>
+        <button id="importBtn" data-i18n="import"></button>
+        <input type="file" id="importFile" accept=".json" hidden>
+        <button id="exportJsonBtn" data-i18n="backup"></button>
+      </div>
+      <p class="note" data-i18n="disclaimer"></p>
+    </div>
+  </section>
+</main>
+<script>
+const DATA = {"towns":{"bodonal":{"name":"Bodonal de la Sierra","lat":38.1466547,"lon":-6.5610663,"geo":{"type":"Polygon","coordinates":[[[-6.608,38.159],[-6.5938,38.1265],[-6.5847,38.1191],[-6.5476,38.1367],[-6.4821,38.1505],[-6.4739,38.1578],[-6.4649,38.1571],[-6.4631,38.1686],[-6.4543,38.1772],[-6.4553,38.1824],[-6.4504,38.1839],[-6.4573,38.1866],[-6.4597,38.1915],[-6.4503,38.193],[-6.4555,38.1956],[-6.4739,38.1801],[-6.4788,38.1806],[-6.4842,38.1875],[-6.4831,38.1901],[-6.4986,38.1966],[-6.5194,38.1993],[-6.5443,38.1956],[-6.5665,38.183],[-6.5838,38.1798],[-6.608,38.159]]]}},"fregenal":{"name":"Fregenal de la Sierra","lat":38.1663968,"lon":-6.6525749,"geo":{"type":"Polygon","coordinates":[[[-6.7181,38.2068],[-6.7147,38.2053],[-6.7139,38.1987],[-6.7024,38.1926],[-6.6916,38.1739],[-6.683,38.1704],[-6.6679,38.146],[-6.6551,38.141],[-6.6474,38.1342],[-6.6465,38.1241],[-6.6352,38.1067],[-6.6373,38.0962],[-6.6228,38.0967],[-6.6096,38.1088],[-6.5847,38.1191],[-6.5938,38.1265],[-6.608,38.159],[-6.5838,38.1798],[-6.5665,38.183],[-6.5443,38.1956],[-6.5194,38.1993],[-6.4986,38.1966],[-6.4831,38.1901],[-6.4842,38.1875],[-6.4788,38.1806],[-6.4739,38.1801],[-6.4695,38.1817],[-6.4666,38.1887],[-6.4555,38.1956],[-6.4513,38.1947],[-6.451,38.1915],[-6.4597,38.1915],[-6.4573,38.1866],[-6.4504,38.1839],[-6.4553,38.1824],[-6.4543,38.1772],[-6.4631,38.1686],[-6.4647,38.1573],[-6.4743,38.1577],[-6.4821,38.1505],[-6.4533,38.1583],[-6.4489,38.1563],[-6.4385,38.1688],[-6.4254,38.178],[-6.4301,38.1838],[-6.4274,38.2],[-6.4374,38.2049],[-6.4461,38.2038],[-6.4496,38.2115],[-6.4559,38.2111],[-6.4599,38.2149],[-6.4638,38.2124],[-6.4716,38.214],[-6.4767,38.219],[-6.477,38.2243],[-6.4718,38.2303],[-6.4762,38.2452],[-6.5018,38.2531],[-6.5065,38.2595],[-6.5167,38.2545],[-6.5234,38.2649],[-6.5303,38.2667],[-6.5279,38.2781],[-6.536,38.2827],[-6.5539,38.2804],[-6.5545,38.2882],[-6.5616,38.2931],[-6.5653,38.3005],[-6.5843,38.3095],[-6.5875,38.2999],[-6.6015,38.3001],[-6.6055,38.2891],[-6.6286,38.2736],[-6.6248,38.2644],[-6.6275,38.2585],[-6.6333,38.2554],[-6.6321,38.2461],[-6.6402,38.2414],[-6.6369,38.2406],[-6.638,38.2384],[-6.6435,38.2354],[-6.6616,38.2393],[-6.6709,38.2345],[-6.671,38.2252],[-6.6767,38.214],[-6.6841,38.2169],[-6.6885,38.2139],[-6.6954,38.2203],[-6.6987,38.2149],[-6.7181,38.2068]]]}},"higuera":{"name":"Higuera la Real","lat":38.1426642,"lon":-6.6895703,"geo":{"type":"Polygon","coordinates":[[[-6.8158,38.1201],[-6.8078,38.1111],[-6.8,38.1148],[-6.7969,38.1105],[-6.7892,38.1092],[-6.7701,38.1121],[-6.7736,38.1047],[-6.7653,38.1061],[-6.7644,38.1029],[-6.7701,38.0995],[-6.761,38.0979],[-6.7582,38.0927],[-6.7545,38.095],[-6.7328,38.09],[-6.7305,38.0924],[-6.7352,38.0939],[-6.7294,38.0995],[-6.7242,38.0969],[-6.7198,38.1006],[-6.717,38.0999],[-6.715,38.0925],[-6.7069,38.0965],[-6.6918,38.0949],[-6.6887,38.1002],[-6.6604,38.0924],[-6.653,38.0965],[-6.6489,38.0901],[-6.6427,38.0972],[-6.6373,38.0962],[-6.6351,38.1057],[-6.6465,38.1241],[-6.6474,38.1342],[-6.6551,38.141],[-6.6679,38.146],[-6.683,38.1704],[-6.6916,38.1739],[-6.7024,38.1926],[-6.7139,38.1987],[-6.7147,38.2053],[-6.7181,38.2068],[-6.7422,38.1955],[-6.7588,38.1951],[-6.7794,38.1834],[-6.7951,38.1785],[-6.7929,38.1663],[-6.7989,38.1552],[-6.7995,38.1438],[-6.8091,38.1347],[-6.8158,38.1201]]]}},"jerez":{"name":"Jerez de los Caballeros","lat":38.3201991,"lon":-6.7713389,"geo":{"type":"Polygon","coordinates":[[[-6.9888,38.334],[-6.9784,38.3214],[-6.972,38.3205],[-6.9599,38.3253],[-6.9635,38.3274],[-6.954,38.3392],[-6.9499,38.3343],[-6.9432,38.3369],[-6.9346,38.3311],[-6.9576,38.3198],[-6.9543,38.3175],[-6.9427,38.3221],[-6.9521,38.314],[-6.9474,38.3095],[-6.934,38.3067],[-6.9266,38.313],[-6.9246,38.3192],[-6.9159,38.3204],[-6.8996,38.3122],[-6.8832,38.2882],[-6.8915,38.2799],[-6.8969,38.2819],[-6.9067,38.2789],[-6.9111,38.2658],[-6.9169,38.2598],[-6.9175,38.2415],[-6.9218,38.2363],[-6.9188,38.2169],[-6.922,38.2147],[-6.9248,38.2016],[-6.9025,38.2018],[-6.8581,38.1799],[-6.8224,38.1738],[-6.7887,38.1798],[-6.7588,38.1951],[-6.7311,38.199],[-6.7079,38.2128],[-6.6987,38.2149],[-6.6954,38.2203],[-6.6885,38.2139],[-6.6841,38.2169],[-6.6767,38.214],[-6.671,38.2252],[-6.6705,38.2351],[-6.6604,38.2395],[-6.6435,38.2354],[-6.638,38.2384],[-6.6369,38.2406],[-6.6402,38.2414],[-6.6321,38.2461],[-6.6333,38.2554],[-6.6275,38.2585],[-6.6248,38.2644],[-6.6286,38.2736],[-6.6055,38.2891],[-6.6015,38.3001],[-6.6061,38.3031],[-6.6016,38.3108],[-6.6071,38.3112],[-6.6244,38.3029],[-6.6321,38.3118],[-6.6384,38.3086],[-6.6446,38.3135],[-6.6463,38.3269],[-6.6513,38.3345],[-6.652,38.3553],[-6.6613,38.3825],[-6.6585,38.3872],[-6.6623,38.387],[-6.6676,38.3948],[-6.6679,38.4048],[-6.6731,38.4105],[-6.6699,38.4137],[-6.6715,38.418],[-6.6685,38.4192],[-6.6724,38.4218],[-6.6737,38.4296],[-6.6654,38.4369],[-6.6685,38.449],[-6.6827,38.4531],[-6.7401,38.4566],[-6.7971,38.4672],[-6.8021,38.4616],[-6.8146,38.4571],[-6.8191,38.4512],[-6.8253,38.4578],[-6.8325,38.4591],[-6.835,38.4645],[-6.8483,38.4574],[-6.8613,38.4586],[-6.875,38.4733],[-6.8832,38.4738],[-6.8846,38.4808],[-6.8943,38.4804],[-6.9071,38.4747],[-6.9129,38.4765],[-6.9241,38.4712],[-6.9288,38.4741],[-6.9376,38.47],[-6.9437,38.4722],[-6.9437,38.456],[-6.938,38.4441],[-6.9397,38.4295],[-6.9464,38.4271],[-6.9543,38.4189],[-6.9684,38.3851],[-6.9729,38.3832],[-6.9769,38.3758],[-6.9853,38.3747],[-6.966,38.3646],[-6.965,38.3602],[-6.9547,38.3507],[-6.9647,38.3465],[-6.9668,38.3511],[-6.9794,38.3484],[-6.9846,38.3362],[-6.9888,38.334]],[[-6.8158,38.3857],[-6.7888,38.3972],[-6.7902,38.3938],[-6.7801,38.3843],[-6.783,38.3757],[-6.7893,38.3729],[-6.7828,38.3669],[-6.7704,38.3647],[-6.7689,38.3673],[-6.7637,38.3639],[-6.7644,38.3591],[-6.7748,38.3615],[-6.781,38.3527],[-6.7816,38.3593],[-6.7923,38.3563],[-6.7958,38.3599],[-6.7954,38.3646],[-6.8,38.364],[-6.8002,38.3689],[-6.8031,38.3692],[-6.801,38.3733],[-6.8093,38.3765],[-6.8158,38.3857]]]}},"oliva":{"name":"Oliva de la Frontera","lat":38.2769879,"lon":-6.9184328,"geo":{"type":"Polygon","coordinates":[[[-7.0785,38.2879],[-7.0759,38.2778],[-7.0706,38.2731],[-7.0727,38.2517],[-7.0644,38.2417],[-7.0685,38.2338],[-7.0771,38.2286],[-7.0571,38.212],[-7.0517,38.2021],[-7.0543,38.1986],[-7.0481,38.189],[-7.029,38.1825],[-7.0212,38.1867],[-7.0167,38.1972],[-7.0103,38.1958],[-7.0112,38.2045],[-6.9955,38.2038],[-6.9809,38.2113],[-6.972,38.2021],[-6.9564,38.217],[-6.9476,38.2177],[-6.9496,38.2128],[-6.9465,38.2117],[-6.9423,38.2181],[-6.9363,38.2206],[-6.9383,38.2073],[-6.9323,38.2087],[-6.9253,38.2049],[-6.9188,38.2169],[-6.9218,38.2363],[-6.9175,38.2415],[-6.9169,38.2598],[-6.9111,38.2658],[-6.9067,38.2789],[-6.8969,38.2819],[-6.8915,38.2799],[-6.8896,38.2846],[-6.8842,38.2847],[-6.8832,38.2878],[-6.8996,38.3122],[-6.9211,38.3207],[-6.9327,38.3075],[-6.9408,38.3056],[-6.9432,38.3019],[-6.9523,38.2988],[-6.9653,38.3007],[-6.98,38.2914],[-7.032,38.2911],[-7.0467,38.2942],[-7.0552,38.2904],[-7.0662,38.2947],[-7.065,38.298],[-7.073,38.2904],[-7.0765,38.2924],[-7.0785,38.2879]]]}},"zahinos":{"name":"Zahínos","lat":38.330536,"lon":-6.9546662,"geo":{"type":"Polygon","coordinates":[[[-7.0496,38.2962],[-7.032,38.2911],[-6.9818,38.2913],[-6.9653,38.3007],[-6.9496,38.2994],[-6.9364,38.3068],[-6.9467,38.3091],[-6.9521,38.314],[-6.9427,38.3221],[-6.9543,38.3175],[-6.9576,38.3198],[-6.9346,38.3311],[-6.9435,38.3371],[-6.9499,38.3343],[-6.954,38.3392],[-6.9635,38.3274],[-6.9599,38.3253],[-6.9715,38.3206],[-6.9784,38.3214],[-6.9888,38.334],[-6.9846,38.3362],[-6.9797,38.3479],[-6.9668,38.3511],[-6.9647,38.3465],[-6.9547,38.3507],[-6.965,38.3602],[-6.966,38.3646],[-6.9878,38.3754],[-6.9905,38.3706],[-6.9962,38.3715],[-6.9982,38.3635],[-7.0026,38.3672],[-7.0066,38.3647],[-7.0086,38.3581],[-7.0049,38.3556],[-7.0081,38.3505],[-7.0125,38.3513],[-7.0115,38.3488],[-7.0154,38.3456],[-7.0117,38.3413],[-7.0131,38.3376],[-7.0285,38.325],[-7.0289,38.3166],[-7.037,38.314],[-7.0392,38.3094],[-7.0466,38.3091],[-7.0423,38.2978],[-7.0496,38.2962]]]}},"mombuey":{"name":"Valencia del Mombuey","lat":38.242269,"lon":-7.1188471,"geo":{"type":"Polygon","coordinates":[[[-7.1582,38.2842],[-7.1557,38.276],[-7.1506,38.2758],[-7.1534,38.2736],[-7.1526,38.2679],[-7.1474,38.27],[-7.1472,38.2627],[-7.1429,38.2617],[-7.1452,38.2582],[-7.1427,38.2556],[-7.1448,38.2509],[-7.1428,38.2406],[-7.122,38.2127],[-7.1127,38.2063],[-7.1078,38.1878],[-7.1027,38.1868],[-7.0972,38.179],[-7.0892,38.1786],[-7.0851,38.1692],[-7.0662,38.179],[-7.0662,38.1865],[-7.056,38.1853],[-7.0594,38.1777],[-7.0469,38.1817],[-7.0436,38.1873],[-7.0512,38.1927],[-7.0543,38.1987],[-7.0519,38.2028],[-7.0571,38.2119],[-7.0772,38.2287],[-7.0685,38.2338],[-7.0644,38.2417],[-7.073,38.253],[-7.0706,38.2731],[-7.0779,38.2816],[-7.0796,38.2902],[-7.0859,38.2943],[-7.0814,38.2953],[-7.0817,38.2981],[-7.093,38.2931],[-7.0936,38.2981],[-7.1112,38.298],[-7.1117,38.3035],[-7.1188,38.2962],[-7.1177,38.3021],[-7.1202,38.3033],[-7.125,38.2944],[-7.1312,38.2961],[-7.1448,38.2836],[-7.15,38.2816],[-7.1582,38.2842]]]}},"santaana":{"name":"Valle de Santa Ana","lat":38.365062,"lon":-6.7885684,"geo":{"type":"Polygon","coordinates":[[[-6.8031,38.3692],[-6.8002,38.3689],[-6.8,38.364],[-6.7954,38.3646],[-6.7958,38.3599],[-6.7923,38.3563],[-6.7816,38.3593],[-6.781,38.3527],[-6.7748,38.3615],[-6.7679,38.3581],[-6.7642,38.3595],[-6.7637,38.3639],[-6.7689,38.3673],[-6.7704,38.3647],[-6.7852,38.3679],[-6.7892,38.3737],[-6.783,38.3757],[-6.7841,38.3795],[-6.7914,38.373],[-6.801,38.3733],[-6.8031,38.3692]]]}},"matamoros":{"name":"Valle de Matamoros","lat":38.3788706,"lon":-6.8051265,"geo":{"type":"Polygon","coordinates":[[[-6.8158,38.3857],[-6.8093,38.3765],[-6.801,38.3733],[-6.7914,38.373],[-6.7801,38.3843],[-6.7902,38.3938],[-6.7901,38.3976],[-6.8158,38.3857]]]}},"salvaleon":{"name":"Salvaleón","lat":38.5094609,"lon":-6.7862258,"geo":{"type":"Polygon","coordinates":[[[-6.8484,38.5448],[-6.8399,38.5354],[-6.8068,38.5268],[-6.8065,38.5225],[-6.8021,38.5218],[-6.8021,38.5075],[-6.7984,38.4969],[-6.7808,38.4635],[-6.7274,38.4557],[-6.719,38.503],[-6.737,38.5226],[-6.7385,38.5299],[-6.7613,38.5428],[-6.7711,38.5542],[-6.7909,38.5564],[-6.8002,38.5677],[-6.8189,38.5753],[-6.8273,38.5539],[-6.8484,38.5448]]]}},"salvatierra":{"name":"Salvatierra de los Barros","lat":38.5026014,"lon":-6.6842711,"geo":{"type":"Polygon","coordinates":[[[-6.7413,38.5455],[-6.7332,38.5366],[-6.7385,38.5299],[-6.737,38.5226],[-6.7186,38.5016],[-6.7201,38.4879],[-6.7257,38.4757],[-6.7274,38.4557],[-6.6827,38.4531],[-6.6707,38.4488],[-6.6488,38.451],[-6.6441,38.4489],[-6.6182,38.4593],[-6.6057,38.4545],[-6.5964,38.468],[-6.5925,38.4772],[-6.6023,38.4793],[-6.5989,38.4816],[-6.5997,38.4849],[-6.6042,38.4869],[-6.6271,38.4803],[-6.6501,38.503],[-6.6793,38.52],[-6.6872,38.5357],[-6.6955,38.5312],[-6.7121,38.5477],[-6.7246,38.5522],[-6.7271,38.5563],[-6.7306,38.5563],[-6.7413,38.5455]]]}},"zafra":{"name":"Zafra","lat":38.4253489,"lon":-6.4193627,"geo":{"type":"Polygon","coordinates":[[[-6.5254,38.4727],[-6.4992,38.4539],[-6.5038,38.4489],[-6.4788,38.4373],[-6.4594,38.4161],[-6.4584,38.4053],[-6.4369,38.3736],[-6.4103,38.3979],[-6.398,38.4167],[-6.395,38.4366],[-6.402,38.4448],[-6.43,38.4598],[-6.426,38.4698],[-6.4312,38.4749],[-6.4395,38.4752],[-6.4462,38.4638],[-6.4598,38.4661],[-6.4874,38.4816],[-6.4979,38.4778],[-6.5125,38.4957],[-6.512,38.4846],[-6.5203,38.4804],[-6.5254,38.4727]]]}},"burguillos":{"name":"Burguillos del Cerro","lat":38.3798701,"lon":-6.5907481,"geo":{"type":"Polygon","coordinates":[[[-6.6737,38.4292],[-6.6724,38.4218],[-6.6685,38.4192],[-6.6715,38.418],[-6.6699,38.4137],[-6.6731,38.4105],[-6.6679,38.4048],[-6.6678,38.3953],[-6.6623,38.387],[-6.6585,38.3872],[-6.6613,38.3825],[-6.652,38.3553],[-6.6513,38.3345],[-6.6463,38.3269],[-6.6446,38.3135],[-6.6384,38.3086],[-6.6321,38.3118],[-6.6244,38.3029],[-6.6024,38.311],[-6.6051,38.302],[-6.5884,38.2993],[-6.5847,38.3095],[-6.58,38.3061],[-6.5751,38.3075],[-6.577,38.3111],[-6.5741,38.3122],[-6.5745,38.3196],[-6.5614,38.3231],[-6.5589,38.3325],[-6.5686,38.3403],[-6.5433,38.343],[-6.5395,38.3485],[-6.5298,38.3444],[-6.521,38.3557],[-6.5118,38.3595],[-6.5103,38.3651],[-6.5042,38.3702],[-6.4912,38.3757],[-6.4935,38.3881],[-6.491,38.3937],[-6.5002,38.4079],[-6.495,38.4123],[-6.496,38.4173],[-6.5156,38.4373],[-6.5222,38.4352],[-6.5282,38.4422],[-6.5333,38.4416],[-6.5396,38.4459],[-6.5461,38.4457],[-6.5531,38.4398],[-6.5564,38.4422],[-6.5758,38.436],[-6.6182,38.4593],[-6.6426,38.4491],[-6.6685,38.449],[-6.6654,38.4369],[-6.6737,38.4292]]]}},"segura":{"name":"Segura de León","lat":38.1201734,"lon":-6.5287399,"geo":{"type":"Polygon","coordinates":[[[-6.5651,38.1288],[-6.5594,38.1285],[-6.5552,38.1201],[-6.5451,38.1111],[-6.5399,38.0927],[-6.5273,38.091],[-6.5175,38.0938],[-6.4836,38.084],[-6.4734,38.0877],[-6.4591,38.0803],[-6.443,38.0863],[-6.4435,38.0931],[-6.4393,38.101],[-6.4031,38.1236],[-6.3887,38.1595],[-6.3769,38.1744],[-6.3732,38.1727],[-6.3728,38.1866],[-6.3905,38.2026],[-6.3997,38.1991],[-6.4083,38.2039],[-6.4131,38.2156],[-6.4165,38.2136],[-6.4257,38.1764],[-6.438,38.1693],[-6.4489,38.1563],[-6.4637,38.1564],[-6.5476,38.1367],[-6.5651,38.1288]]]}},"fuentes":{"name":"Fuentes de León","lat":38.0678042,"lon":-6.5231106,"geo":{"type":"Polygon","coordinates":[[[-6.6225,38.0975],[-6.5805,38.0528],[-6.5872,38.0268],[-6.5823,38.0208],[-6.5722,38.0202],[-6.5697,38.0227],[-6.5715,38.0241],[-6.5652,38.027],[-6.5457,38.0281],[-6.5248,38.0215],[-6.495,38.0191],[-6.4917,38.0095],[-6.4766,38.0078],[-6.4653,38.0112],[-6.4647,38.0138],[-6.4726,38.0165],[-6.4739,38.0244],[-6.4696,38.0311],[-6.4436,38.047],[-6.4524,38.056],[-6.4432,38.0592],[-6.458,38.0728],[-6.4598,38.0814],[-6.4734,38.0877],[-6.4836,38.084],[-6.5175,38.0938],[-6.5273,38.091],[-6.5399,38.0927],[-6.5451,38.1111],[-6.5608,38.1289],[-6.6096,38.1088],[-6.6225,38.0975]]]}},"monesterio":{"name":"Monesterio","lat":38.0876314,"lon":-6.2732538,"geo":{"type":"Polygon","coordinates":[[[-6.3364,38.1447],[-6.3254,38.1381],[-6.3267,38.1357],[-6.3224,38.1325],[-6.329,38.1263],[-6.3121,38.1055],[-6.318,38.103],[-6.3125,38.0934],[-6.3125,38.0872],[-6.2979,38.0805],[-6.3016,38.0766],[-6.3,38.0719],[-6.315,38.067],[-6.3233,38.0604],[-6.3163,38.051],[-6.3185,38.0476],[-6.3106,38.0224],[-6.3132,38.0202],[-6.3089,38.0031],[-6.3091,37.9852],[-6.3036,37.9783],[-6.2526,37.9716],[-6.2452,37.9622],[-6.234,37.958],[-6.2148,37.9615],[-6.2087,37.9586],[-6.2015,37.9621],[-6.202,37.9592],[-6.1942,37.9547],[-6.1962,37.9488],[-6.1802,37.941],[-6.1679,37.9519],[-6.1678,37.9558],[-6.1538,37.9576],[-6.1488,37.962],[-6.149,37.9663],[-6.143,37.9655],[-6.1362,37.9722],[-6.1638,38.0151],[-6.1005,37.9848],[-6.0966,37.9905],[-6.1011,37.9926],[-6.1049,38.0144],[-6.1003,38.0146],[-6.101,38.0218],[-6.0885,38.0273],[-6.06,38.0263],[-6.0551,38.0218],[-6.0576,38.0131],[-6.0171,37.9911],[-6.0131,37.9934],[-6.0063,37.9914],[-5.9935,37.9995],[-5.9609,37.9997],[-5.9534,37.9942],[-5.9554,37.9993],[-5.9658,38.0054],[-5.976,38.0038],[-5.974,38.0188],[-5.9662,38.023],[-5.9788,38.0245],[-5.9861,38.0321],[-6.0339,38.0422],[-6.0551,38.0309],[-6.0572,38.0359],[-6.0734,38.0428],[-6.0791,38.0411],[-6.0838,38.048],[-6.0927,38.0506],[-6.0953,38.0545],[-6.1123,38.0595],[-6.1112,38.0686],[-6.1314,38.0634],[-6.1681,38.0736],[-6.1682,38.0885],[-6.2114,38.1072],[-6.2378,38.1237],[-6.2497,38.1194],[-6.2756,38.1266],[-6.2784,38.1324],[-6.2705,38.1379],[-6.2693,38.1521],[-6.2819,38.1663],[-6.315,38.1636],[-6.3108,38.1454],[-6.3197,38.1477],[-6.3364,38.1447]]]}}},"routes":{"d21":{"wps":["bodonal","oliva","mombuey","zahinos","bodonal"],"km":149.8,"min":171,"poly":"wpygFdn`g@@@Nr@\\vAbCo@Z^LNBL?JCHCFKF_@Vu@b@s@d@mAt@iBrAeB`A]XUXS\\KTIXM|@a@vCe@zCIj@IVSd@c@h@_@Za@Xc@RoDzAe@Zg@d@w@bAs@`Ak@dAe@dAe@pAwEhO_@~@g@fAsChFo@rAwGrOcGnN[~@]lA{ErSyAzFe@nBeDhQKt@Er@IrBg@zNw@bUS~CuAbRUzCUtCOtAWdBiCbPId@O~@Ij@kJvl@Oz@gDrSWdBa@pCKfAMlC?Fa@hKiApYAhA@t@F`AJzALrAb@nD`AdIPxAHbADdA@bBBbCB~A?N?tCCpAI|BIdBEt@StBWfBOv@Kf@ABCJCJCNK^S|@Op@Q~ACRE\\In@kA|Jc@~DMfAADIn@Gd@M|@K|AGtG?XCjAKlA[vCCRk@rFANS`BEb@I\\AHELEJaAjCSh@GPELGNGPGNO`@GPI\\[rAIVKh@GVUlAHE`@AD?BJBZF`ABj@B`ADl@Df@Bj@?B?BAr@?B?LAd@EjAAx@?`@CNO~@Or@AFADADAB[F]L_@PSPMFKDE@u@GI?a@GEAi@OMEMMu@UYKoAg@{Ae@]Ks@O]KSEUCYHQFQJUNORW^U\\GNGIWEIASEICc@UQGU?G?W?a@AUCOIOMWWqAsAIOAEQc@CEOLABA@KJyB`C]X_@V_@Re@Na@J[HM@m@J[HG@KDGDEDGHAFCR?N@FBFBABAKCMAm@Cg@@o@D]FWFi@RQJOLEBsCpBgQhL_InFs@f@wA~@gAl@qBdAc@RGBcDzAeF`C{@j@}@t@y@z@gEhEqAdAaHrEyH`FwGrEkR~LmNxKmLjE{LdE}LvFgEzA{GfBoCr@gAVaCPw@CgMy@}CMiABq@Hs@Lo@RmFjBsSrH}Bt@qBd@oARcBLgDLcY~@iAFkANw@P}@XiAf@_Ah@uBtAwH`Fs@`@u@Zw@Rq@L_AJ{@Bw@Ay@GcCY_Gq@uAImA@o@Bo@Fy@Ju@Ls@Pw@TeTxGm@Nc@Hi@Du@@q@Gm@I{DkAi@Ie@Ee@?m@Bm@Hk@No@Req@tW_Ab@k@\\s@l@i@n@o@`AiDdGq@bAe@b@q@d@i@ZaC|@cA`@_Ah@kE~D}@v@sGlEmDdBkOvGq@\\g@\\q@n@a@h@i@`AuBbE_@j@g@j@o@f@i@\\o@V_APu@Fo@@}EKqGQ}ADqTf@g@De@Hg@Nw@Z]T]Xe@f@a@j@]n@]z@aA`D_@`A[n@a@h@a@f@m@b@q@`@w@XsBj@s@Tm@Vo@f@g@f@e@p@a@r@_@~@s@fC]`Ag@fAc@r@c@j@{EfGk@j@q@d@aAh@cG~Cu@^i@`@g@d@k@p@mFvGo@d@k@\\u@\\sGlCq@\\g@\\e@b@e@d@q@t@eV|WuA~AcA`Ag@^k@\\oAb@_BNkC?c@Bi@F_@DWFa@Nc@RQJQLeAv@{EzEq@p@y@t@k@h@i@Zg@Ri@No@LeD`@q@Pi@Tm@\\k@f@a@d@_@l@Ud@[v@U~@YtA_DbRe@tCSz@]|@a@v@wCpEgC|D_AlBIL_@h@k@l@k@f@sF|De@d@e@j@c@t@Yp@Uv@S|@Kz@G|@G|AGdBO|Bg@rEkA|IqC`TU|Ak@jEWpBg@~DKxAG|AGhCGnBMrACVc@jCWfBMbB?FE|AKtFA^A`@C^C^CXEXEXGZETI\\IXKZQf@iAzCKXIVIXIXOn@EVIb@CVCRCPC`@CVAZ??Af@?X?\\?X@h@Dh@NtARjA|@|EL`AJhAFnABbAAz@Al@ItA{Cb]sAdOGr@Gb@wC~[y@dJKr@Il@G^ERCJCHETMd@Od@M`@KTELQ^CHCDGLe@x@i@t@k@r@s@r@]Z[T_@Ta@TULWJSJ[JgC~@cDhAuKxDkA`@{Bx@mBt@WL_Af@w@n@g@RiAz@IDIBKAGA_@UK?YSSUECEAC@A@C@Yx@GDk@fBGVIb@O`@yAlECDkAlDY|AKfAQhFOxAYtA_@pAyC|He@jBw@lCa@|BQnBGrA?tAD|ATrBTpA^pAx@vBhHdKz@~Ah@xAh@fB^vBNhC?rBOfC_@rCSfAY~@cFxMg@fAy@vBO`@KXQh@Sr@I`@CPIr@Cb@Ep@@~@DdAJz@RjA^`AhApDVpAHdADpAQfFAvAFvATvAd@~Ap@pA|AlBpAfBh@lAh@xBNrBCdC}@rOi@xBm@fBIPeJdRi@pAk@lDoC~Rq@xBcFfHw@|Ag@rBg@nHs@xMBfBR`DThBF~@]nSDhCz@vPVfHr@dZRjBl@zBhDbIn@pBZbCbDb`@h@~Hj@zIL~AXvAlBtIJp@Jx@Dr@@t@A|@Ex@{@hHsAbKExADzANrAZ~AfGzSfAhE^rBFzC@jGBxAJxAZ`Bh@vAj@~@`A`A~CzBbGfErB|At@p@f@j@^h@d@nA\\dAnB`KnA|EdBzEz@jB`@v@h@~@l@|@h@v@d@l@^d@\\`@h@h@xBzBZ^b@l@Tb@P^^`A`@fA~BzGb@lA\\|@\\x@\\p@f@~@l@~@h@r@j@l@n@l@n@f@bAn@dAf@f@PXPlA\\j@Jl@Jr@DR@b@DV?R?\\?\\?d@CtBQrAS~MuAJAlEe@pT}BHAvAOtLoAVA^A^?`@@b@HXFTFrBt@bA`@PJZPZRZX\\XjBlB~GtGd@h@p@l@pIdI`At@z@j@z@`@n@XxE~AjH~Bt@Zb@NTJXNZTTRNNNNb@n@d@z@\\|@fAlDZ`AjAhDJZJ\\FTBNNp@?DJh@J^Lb@JZPb@HPHVb@dAr@jB~@`CRd@FLRd@FJDFDFFFHJTRf@\\r@d@b@JNDb@Pj@Rd@eCjCb@hGdAtB`@rB^vAZtD|@@T@H?H@J@BDR@RHp@DT@HDLDHRVb@b@@BLNFLLVTd@DHDFY\\g@l@{AtAWRs@d@g@`@c@V@Z?j@?l@Cb@Ef@M`@M^KT[h@QXCDIRKFo@l@WJSFQBI@@DFXBR?HAv@?HAt@AX?VAZAXAXCTEXGd@Kp@u@zDCFABQdAMl@Gb@Gb@Ed@Cj@Av@@l@FbAJvApCd^VnDNhCBdABr@D|B@~A?`BEpF?r@@x@B`AFbAJnAF`@BVN|@Pz@Pv@Tv@Xz@d@jAlA`CxAfCVf@Xt@Tx@Lv@J~@Br@@R?p@?`D@f@@Z@JDf@Jh@Jh@Lh@Nd@R\\dCdEHNNVZn@Xn@Rl@L^pCjId@zA^vAZpA^zBPlBFhADr@B`DG`CSvDK`BO|BFLBHDFFBFDFBFFJR^fBLl@Lf@Ph@N\\Pb@Td@lAfCrAnC\\p@Xh@V`@\\b@b@h@b@b@v@t@vE|Dr@n@nB`Bz@v@z@z@j@r@h@t@l@~@tHxLtCtEl@`A\\l@\\n@Vl@Xx@Vz@Tz@P`ANhAXpBbAtHd@xCl@rD\\tBfDhSRpALhALdAJpAFvAHbCRxXF~AHtAJlAJhANdANdATjAhIz_@`@bBZbAZx@b@~@d@v@^h@b@h@dFfGbBrBd@r@Vh@Tj@Rp@Nt@Jt@Dn@Dz@NnMFpF@v@Bp@Fn@Hn@Hb@Pt@\\pA\\lAT|@T`ARz@VnAr@tDZ`BhCdNZvAZlAHXRp@\\fAZx@d@bAr@xAd@x@\\j@d@n@d@n@t@|@lAxAzDtElEnFrIfKtIdKn@v@FDnCdDp@x@Zd@R^NZL\\L^Pt@Nx@Hx@Bl@?L?|@Ct@k@~JEx@Az@C~@@bAL~HLvHD~AFfBJtAN|A\\tCVpB`@hDh@pEHj@~A~ML|@TnAV`AVr@Xj@^h@^d@lArAvElFv@|@h@n@`@h@Xd@h@dA|BfFrDfJ~@|BvBhF^v@^r@\\h@b@j@^b@d@b@pCjClAfAf@j@`@h@Xh@Xr@Rv@Nx@JbABdAC|@IrAUpDIpA?rAJfA\\zDz@xJF~@B|@B`BUdSAjAA~@UhQ?~@?v@?`ABn@@d@Bl@Bp@HdBRtDJtAHjALfANfAThAXhAXbAd@vAvAzDjBfFLZn@hB|@fC`@jAVt@Pn@Px@Nx@L~@HlAF`A@v@?x@A|@Cx@KtAANMdBMpB[jEK|BK~B@~B@fALnDLdENlDZtEZdERvBb@rDr@hF\\rBf@tCp@hET`C@XBj@FhB@tACfBUjDWpDOtBKdCAjB?bA?bAAtAAbAIpA_@xBg@zAi@pAcAvAyAxA_CbCiAvAq@~@uHzM_EdHwDxF}DxFsGtIoAvAcClC_BlCe@p@_@h@W\\o@`Ai@t@_@h@i@p@[b@UVKPKBMJSRUVUZINCFK?y@i@_Ak@OKI@CAKAMCEECGCCAW@KDWBW?AJa@Rc@b@{@^s@|@sBd@TLLNPX^Vd@TTRLRHRJZNj@Xh@u@n@aAV]^i@d@q@~AmCbCmCnAwArGuI|DyFvDyF~DeHtH{Mp@_AhAwA~BcCxAyAbAwAh@qAf@{A^yBHqA@cA@uA?cA?cA@kBJeCNuBVqDTkDBgBAuAGiBCk@AYUaCq@iEg@uC]sBs@iFc@sDSwB[eE[uEOmDMeEMoDAgAA_CJ_CJ}BZkELqBLeB@OJuABy@@}@?y@Aw@GaAImAM_AOy@Qy@Qo@Wu@a@kA}@gCo@iBM[kBgFwA{De@wAYcAYiAUiAOgAMgAIkAKuASuDIeBCq@Cm@Ae@Co@?aA?w@?_ATiQ@_A@kATeSCaBC}@G_A{@yJ]{DKgA?sAHqATqDHsAB}@CeAKcAOy@Sw@Ys@Yi@a@i@g@k@mAgAqCkCe@c@_@c@c@k@]i@_@s@_@w@wBiF_A}BsDgJ}BgFi@eAYe@a@i@i@o@w@}@wEmFmAsA_@e@_@i@Yk@Ws@WaAUoAM}@_B_NIk@i@qEa@iDWqB]uCO}AKuAGgBE_BMwHM_IAcAB_A@{@Dy@j@_KBu@?}@?MCm@Iy@Oy@Qu@M_@M]O[S_@[e@q@y@oCeDGEo@w@uIeKsIgKmEoF{DuEmAyAu@}@e@o@e@o@]k@e@y@s@yAe@cA[y@]gASq@IY[mA[wAiCeN[aBs@uDWoAS{@UaAU}@]mA]qAQu@Ic@Io@Go@Cq@Aw@GqFOoME{@Eo@Ku@Ou@Sq@Uk@Wi@e@s@cBsBeFgGc@i@_@i@e@w@c@_A[y@[cAa@cBiI{_@UkAOeAOeAKiAKmAIuAG_BSyXIcCGwAKqAMeAMiASqAgDiS]uBm@sDe@yCcAuHYqBOiAQaAU{@W{@Yy@Wm@]o@]m@m@aAuCuEuHyLm@_Ai@u@k@s@{@{@{@w@oBaBs@o@wE}Dw@u@c@c@c@i@]c@Wa@Yi@]q@sAoCmAgCUe@Qc@O]Qi@Mg@Mm@_@gBOcAEEGCG?G@O@N}BJaBRwDFaCCaDEs@GiAQmB_@{B[qA_@wAe@{AqCkIM_@Sm@Yo@[o@OWIOeCeES]Oe@Mi@Ki@Ki@Eg@AKA[Ag@?aD?q@ASCs@K_AMw@Uy@Yu@Wg@yAgCmAaCe@kAY{@Uw@Qw@Q{@O}@CWGa@KoAGcACaAAy@?s@DqF?aBA_BE}BCs@CeAOiCWoDqCe^KwAGcAAm@@w@Bk@De@Fc@Fc@Lm@PeA@CBGt@{DJq@Fe@DYBU@Y@Y@[?W@Y@u@?I@w@?ICSGYAEOe@GWiFwPGOAEEIc@}@kA{B}@cByC_GOSEEKIYUUOSQs@e@g@]USIKGGEGEGGKSe@GMSe@_AaCs@kBc@eAIWIQQc@K[Mc@K_@Ki@?EOq@COGUK]K[kAiD[aAgAmD]}@e@{@c@o@OOOOUS[UYOUKc@Ou@[kH_CyE_Bo@Y{@a@{@k@aAu@qIeIq@m@e@i@_HuGkBmB]Y[Y[S[QQKcAa@sBu@UGYGc@Ia@A_@?_@@W@uLnAwANI@qT|BmEd@K@_NtAsAFwBN]DMB{@@G@CBEDCJ?JDZCJEPINGLOPw@x@WZY^sE`H{CxEYf@Wj@K`@On@In@Gv@Cr@AbAU`MElBEz@Gt@Gl@Kp@Qz@Qx@Wr@M^MV[p@[j@e@v@EHEHw@lA}C|Ey@~A_AxBcGrOmCbHyBfGi@xC[~DFrDh@vEpAhGlAhGh@jB|@dBlFzFdAtAl@nA`@zAxAvH~ArIr@nC|@pCPp@Nf@Jd@Lj@Hf@Fb@D^Df@Bd@@d@@b@?n@Ad@Ab@Cl@Ej@Ef@Gd@Id@Kd@Kf@K`@O`@M`@Q`@Qb@U`@Yj@g@z@{CfFWb@S\\e@p@]b@_@`@[\\q@n@gG`GWVUVGFMNOPKPILKNKRKRKRSh@Sh@}@lCADKVGNILGLIJQVKLMNKJMJKHKHMHWLUJsClA]Nu@Z}Ap@_@NyB~@yCpAWHUHQDQDQBO@S@a@BuADsAB{ABQ@MAK?q@CMAM?K?M?S@[B_@Dg@D{@JG?G@G?IAK?IAG?C@ADAFAPU`H?JCf@KNEH[\\o@l@AEAESSKDSREDQJQHEBWHg@Jm@PeA\\wBr@G@I@M?ENGZ?HAF@Z[DI@??g@NG@a@Fo@To@X]LKDI@G@I?E?e@?UC[CIAKGLVBFDBNJpAl@FDD?F@HALEBR@F@HCTJBH@F@D?D?FAJAt@ILAnBUdEc@VC`Ec@HAJCHCFEFEFGDGDKDGDMDY@O@SBe@?C@K?K@MPiGBg@?KTaH@Q@G@EBAF?H@J?H@F?FAF?z@Kf@E^EZCRAL?J?L?L@p@BJ?L@PAzACrACtAE`@CRANAPCPEPETIVIxCqAxB_A^O|Aq@t@[\\OrCmATKVMLIJIJILKJKLOJMPWHKFMHMFOJW@E|@mCRi@Ri@JSJSJSJOHMJQNQLOFGTWVWfGaGp@o@Z]^a@\\c@d@q@R]Vc@zCgFf@{@Xk@Ta@Pc@Pa@La@Na@Ja@Jg@Je@He@Fe@Dg@Dk@Bm@@c@@e@?o@Ac@Ae@Ce@Eg@E_@Gc@Ig@Mk@Ke@Og@Qq@}@qCs@oC_BsIyAwHa@{Am@oAeAuAmF{F}@eBi@kBmAiGqAiGi@wEGsDZ_Eh@yCxBgGlCcHbGsO~@yBx@_B|C}Ev@mADIDId@w@Zk@Zq@LWL_@Vs@Py@P{@Jq@Fm@Fu@D{@DmBTaM@cABs@Fw@Ho@No@Ja@Vk@Xg@zCyErEaHX_@V[v@y@NQFMHODQBKDMBO?MAECGCCCAo@CYIm@Gm@Kk@KoA[[Eg@QeAg@cAo@o@g@o@m@k@m@i@s@m@_Ag@_A]q@]y@]}@c@mA_C{Ga@gA_@aAQ_@Uc@c@m@[_@yB{Bi@i@]a@_@e@e@m@i@w@m@}@i@_Aa@w@{@kBeB{EoA}EoBaK]eAe@oA_@i@g@k@u@q@sB}AcGgE_D{BaAaAk@_Ai@wA[aBKyACyAAkGG{C_@sBgAiEgG{S[_BOsAE{ADyArAcKz@iHDy@@}@Au@Es@Ky@Kq@mBuIYwAM_Bk@{Ii@_IcDc`@[cCo@qBiDcIm@{BSkBs@eZWgH{@wPEiC\\oSG_AUiBSaDCgBr@yMf@oHf@sBv@}AbFgHp@yBnC_Sj@mDh@qAdJeRHQl@gBh@yB|@sOBeCOsBi@yBi@mAqAgB}AmBq@qAe@_BUwAGwA@wAPgFEqAIeAWqAiAqDUeASiAK{@EgA?{@Bo@Dg@Ho@Jo@Ru@J_@Re@dAsC^oAbFyMX_ARgA^sCNgC?sBOiC_@wBi@gBi@yA{@_BiHeKy@wB_@qAUqAUsBE}A?uAFsAPoB`@}Bv@mCd@kBxC}H^qAXuANyAPiFJgAX}AjAmDBExAmENa@JUz@cCJ]DGBCDAF?VHLFJ?NJh@\\JDdCuBv@o@~@g@VMlBu@zBy@jAa@tKyDbDiAfC_AZKRKVKTM`@U^UZU\\[r@s@j@s@h@u@d@y@FMBEBIP_@DMJULa@Ne@Le@DUBIBKDSF_@Hm@Js@x@eJvC_\\Fc@Fs@rAeOzCc]HuA@m@@{@CcAGoAKiAMaA}@}ESkAOuAEi@Ai@?Y?]?Y@g@??@[BWBa@BQBSBWHc@DWNo@HYHYHWJYhA{CPg@J[HYH]DUF[DYDYBYB_@B_@@a@@_@JuFD}A?GLcBVgBb@kCBWLsAFoBFiCF}AJyAf@_EVqBj@kET}ApCaTjA}If@sEN}BFeBF}AF}@J{@R}@Tw@Xq@b@u@d@k@d@e@rF}Dj@g@j@m@^i@HM~@mBfC}DvCqE`@w@\\}@R{@d@uC~CcRXuAT_AZw@Te@^m@`@e@j@g@l@]h@Up@QdDa@n@Mh@Of@Sh@[j@i@x@u@p@q@zE{EdAw@PMPKb@S`@OVG^Eh@Gb@CjC?~AOnAc@j@]f@_@bAaAtA_BdV}Wp@u@d@e@d@c@f@]p@]rGmCt@]j@]n@e@lFwGj@q@f@e@h@a@t@_@bG_D`Ai@p@e@j@k@zEgGb@k@b@s@f@gA\\aAr@gC^_A`@s@d@q@f@g@n@g@l@Wr@UrBk@v@Yp@a@l@c@`@g@`@i@Zo@^aA`AaD\\{@\\o@`@k@d@g@\\Y\\Uv@[f@Od@If@EpTg@|AEpGP|EJn@At@G~@Qn@Wh@]n@g@f@k@^k@tBcEh@aA`@i@p@o@f@]p@]jOwGlDeBrGmE|@w@jE_E~@i@bAa@`C}@h@[p@e@d@c@p@cAhDeGn@aAh@o@r@m@j@]~@c@dq@uWn@Sj@Ol@Il@Cd@?d@Dh@HzDjAl@Hp@Ft@Ah@Eb@Il@OdTyGv@Ur@Qt@Mx@Kn@Gn@ClAAtAH~Fp@bCXx@Fv@@z@C~@Kp@Mv@St@[r@a@vHaFtBuA~@i@hAg@|@Yv@QjAOhAGbY_AfDMbBMnASpBe@|Bu@rSsHlFkBn@Sr@Mp@IhAC|CLfMx@v@B`CQfAWnCs@zGgBfE{A|LwFzLeElLkElNyKjR_MvGsExHaF`HsEpAeAfEiEx@{@|@u@z@k@dFaCbD{AFCb@SpBeAfAm@vA_Ar@g@~HoFfQiLrCqBDClA_@l@MPGb@Eb@Ap@DF?D?B?BABA@EDK@O@M@IDKDGFGZIl@KLAZI`@Kd@O^S^W\\YxBaCJK@A@CNMBDPb@@DHNpArAVVNLNHTB`@@V?F?T?PFb@THBRDH@VDFHh@`@TJPFD@D?@UXmAb@Nb@RbAf@~AbAV{AP_AFw@Ho@j@AR?R@^DL@T@T@n@A?OMmAZIFFFDJ?l@IImAG}@?S@M@Q@KHSHYJWHS@CPe@J_@HYT{@Lo@BS@GHE`@AD?C}@Ae@Ac@HWZsAH]FQNa@FOFQFODMFQRi@`AkCDKDM@IH]Dc@RaB@Oj@sFBSZwCJmABkA?YFuGJ}AL}@Fe@Ho@@ELgAb@_EjA}JHo@D]BSP_BNq@R}@J_@BOBKBK@CJg@Nw@VgBRuBDu@HeBH}BBqA?uC?OC_BCcCAcBEeAIcAQyAaAeIc@oDMsAK{AGaAAu@@iAhAqY`@iK?GLmCJgA`@qCVeBfDsSN{@jJwl@Hk@N_AHe@hCcPVeBNuATuCT{CtAcRR_Dv@cUf@{NHsBDs@Ju@dDiQd@oBxA{FzEsS\\mAZ_AbGoNvGsOn@sArCiFf@gA^_AvEiOd@qAd@eAj@eAr@aAv@cAf@e@d@[nD{Ab@S`@Y^[b@i@Re@HWVaA\\qBXgBHkAHm@Lc@P]LU`@_@HQ?E?OCKIIIIGOGUCS@]@Sd@qDPk@BGBKb@s@LURW\\]DG@SP]JSZLFJFh@Jl@","legs":[{"km":48.4,"min":47},{"km":20.2,"min":29},{"km":30.5,"min":43},{"km":50.7,"min":53}]},"d22":{"wps":["bodonal","fregenal","higuera","bodonal"],"km":28.6,"min":38,"poly":"wpygFdn`g@@@Nr@\\vAbCo@Z^LNBL?JCHCFKF_@Vu@b@s@d@mAt@iBrAeB`A]XUXS\\KTIXM|@a@vCe@zCIj@IVSd@c@h@_@Za@Xc@RoDzAe@Zg@d@w@bAs@`Ak@dAe@dAe@pAwEhO_@~@g@fAsChFo@rAwGrOcGnN[~@]lA{ErSyAzFe@nBeDhQKt@Er@IrBg@zNw@bUS~CuAbRUzCUtCOtAWdBiCbPId@O~@Ij@kJvl@Oz@gDrSWdBa@pCKfAMlC?Fa@hKiApYAhA@t@F`AJzALrAb@nD`AdIPxAHbADdA@bBBbCB~A?N?tCCpAI|BIdBEt@StBWfBOv@Kf@ABCJCJCNK^S|@Op@Q~ACRE\\In@kA|Jc@~DMfAADIn@Gd@M|@K|AGtG?XCjAKlA[vCCRk@rFANS`BEb@I\\AHELEJaAjCSh@GPELRX@BBBPVZb@p@x@NNTPJBnBTb@DL@J@D?J@^DT@b@DfAHzALPDNDJFNNV\\l@dAMJ[Ra@VYFF|BuAV}@NiAROBe@Hi@Ji@Lm@Ps@Tc@Lk@TWHA@M@?q@_@?A?U?M?w@@Ar@?B?LAd@EjAAx@?`@CNO~@Or@AFADADABFFDD@FTjC@L@RAVCVGPENBV@P@PAREr@K~A?NBPDPFPxAxED\\DV@RYZY^Wb@Yx@qAlFUr@MRSPIJEH?BCHJFfAh@l@X`@RXLPJfDbBbBjAv@r@n@t@`AxAl@lAf@nAXbAVfA\\~BVdCX|B^jBJXX`Ah@xAlArBnA|Az@t@|@l@^RLHLF~Av@nB`ArAhApAxA`AvAbOfXZh@T^|@tAt@`Ar@t@pAlAXT|FpEdJrHxI`H`BrA`InG~CpChAdBT`@Xh@R`@Tn@Vt@\\rA\\hBBXDXLt@@BNd@BLF\\HRHRXBN?L?b@DHBf@Db@@PA|@M^INEXEXCX@TB^DTCJEDEBANFTJXJNJRTd@F\\Fd@JjAd@NFVBTA`AGh@ED?`@APAJEPYX[RhA@DFb@H^Lp@?BEBGBU?Q?I@IBGFONONMVYh@]W]l@]j@KP]b@GJMLSJoAp@c@VeAv@EC_B}@gAo@_Ai@aAm@k@e@i@g@g@m@m@{@We@IYMa@Wu@Qm@Qu@CIESOq@Mu@Os@ESGSGO]iB]sAWu@Uo@Sa@Yi@Ua@iAeB_DqCaIoGaBsAyIaHeJsH}FqEYUUY}@eAMUCW?ODQDYG]Mg@a@yAOq@K}@Iu@I}@sD_cAEg@M]SSe@YeCuAKMGKEMCUkAmHG]M_@Ue@w@mAeD_FOYK[Mk@OaAQiACKCUEWCMEYUyACQuBcN]yBCWI_@G]COCMEOCI@C@E?EAEACCCCACAIKEEIUWy@M]w@oBQg@[u@o@iAEGIOy@yAOYm@eAW]OOKGOEQE{AMgAIc@EUA_@EKAE?KAMAc@EoBUKCUQOOq@y@[c@QWCCEWAI?[Ri@`AkCDKDM@IH]Dc@RaB@Oj@sFBSZwCJmABkA?YFuGJ}AL}@Fe@Ho@@ELgAb@_EjA}JHo@D]BSP_BNq@R}@J_@BOBKBK@CJg@Nw@VgBRuBDu@HeBH}BBqA?uC?OC_BCcCAcBEeAIcAQyAaAeIc@oDMsAK{AGaAAu@@iAhAqY`@iK?GLmCJgA`@qCVeBfDsSN{@jJwl@Hk@N_AHe@hCcPVeBNuATuCT{CtAcRR_Dv@cUf@{NHsBDs@Ju@dDiQd@oBxA{FzEsS\\mAZ_AbGoNvGsOn@sArCiFf@gA^_AvEiOd@qAd@eAj@eAr@aAv@cAf@e@d@[nD{Ab@S`@Y^[b@i@Re@HWVaA\\qBXgBHkAHm@Lc@P]LU`@_@HQ?E?OCKIIIIGOGUCS@]@Sd@qDPk@BGBKb@s@LURW\\]DG@SP]JSZLFJFh@Jl@","legs":[{"km":9.3,"min":12},{"km":5.2,"min":8},{"km":14.0,"min":19}]},"d23":{"wps":["bodonal","jerez","santaana","matamoros","bodonal"],"km":83.6,"min":82,"poly":"wpygFdn`g@@@Nr@\\vAbCo@Z^LNBL?JCHCFKF_@Vu@b@s@d@mAt@iBrAeB`A]XUXS\\KTIXM|@a@vCe@zCIj@IVSd@c@h@_@Za@Xc@RoDzAe@Zg@d@w@bAs@`Ak@dAe@dAe@pAwEhO_@~@g@fAsChFo@rAwGrOcGnN[~@]lA{ErSyAzFe@nBeDhQKt@Er@IrBg@zNw@bUS~CuAbRUzCUtCOtAWdBiCbPId@O~@Ij@kJvl@Oz@gDrSWdBa@pCKfAMlC?Fa@hKiApYAhA@t@F`AJzALrAb@nD`AdIPxAHbADdA@bBBbCB~A?N?tCCpAI|BIdBEt@StBWfBOv@Kf@ABCJCJCNK^S|@Op@Q~ACRE\\In@kA|Jc@~DMfAADIn@Gd@M|@K|AGtG?XCjAKlA[vCCRk@rFANS`BEb@I\\AHELEJaAjCSh@GPELGNGPGNO`@GPI\\[rAIVKh@GVUlAHE`@AD?BJBZF`ABj@B`ADl@Df@Bj@?B?BAr@?B?LAd@EjAAx@?`@CNO~@Or@AFADADAB[F]L_@PSPMFKDE@u@GI?a@GEAi@OMEMMu@UYKoAg@{Ae@]Ks@O]KSEUCYHQFQJUNORW^U\\GNGIWEIASEICc@UQGU?G?W?a@AUCOIOMWWqAsAIOAEQc@CEOLABA@KJyB`C]X_@V_@Re@Na@J[HM@m@J[HG@KDGDEDGHAFCR?N@FBFBABAKCMAm@Cg@@o@D]FWFi@RQJOLEBsCpBgQhL_InFs@f@wA~@gAl@qBdAc@RGBcDzAeF`C{@j@}@t@y@z@gEhEqAdAaHrEyH`FwGrEkR~LmNxKmLjE{LdE}LvFgEzA{GfBoCr@gAVaCPw@CgMy@}CMiABq@Hs@Lo@RmFjBsSrH}Bt@qBd@oARcBLgDLcY~@iAFkANw@P}@XiAf@_Ah@uBtAwH`Fs@`@u@Zw@Rq@L_AJ{@Bw@Ay@GcCY_Gq@uAImA@o@Bo@Fy@Ju@Ls@Pw@TeTxGm@Nc@Hi@Du@@q@Gm@I{DkAi@Ie@Ee@?m@Bm@Hk@No@Req@tW_Ab@k@\\s@l@i@n@o@`AiDdGq@bAe@b@q@d@i@ZaC|@cA`@_Ah@kE~D}@v@sGlEmDdBkOvGq@\\g@\\q@n@a@h@i@`AuBbE_@j@g@j@o@f@i@\\o@V_APu@Fo@@}EKqGQ}ADqTf@g@De@Hg@Nw@Z]T]Xe@f@a@j@]n@]z@aA`D_@`A[n@a@h@a@f@m@b@q@`@w@XsBj@s@Tm@Vo@f@g@f@e@p@a@r@_@~@s@fC]`Ag@fAc@r@c@j@{EfGk@j@q@d@aAh@cG~Cu@^i@`@g@d@k@p@mFvGo@d@k@\\u@\\sGlCq@\\g@\\e@b@e@d@q@t@eV|WuA~AcA`Ag@^k@\\oAb@_BNkC?c@Bi@F_@DWFa@Nc@RQJQLeAv@{EzEq@p@y@t@k@h@i@Zg@Ri@No@LeD`@q@Pi@Tm@\\k@f@a@d@_@l@Ud@[v@U~@YtA_DbRe@tCSz@]|@a@v@wCpEgC|D_AlBIL_@h@k@l@k@f@sF|De@d@e@j@c@t@Yp@Uv@S|@Kz@G|@G|AGdBO|Bg@rEkA|IqC`TU|Ak@jEWpBg@~DKxAG|AGhCGnBMrACVc@jCWfBMbB?FE|AKtFA^A`@C^C^CXEXEXGZETI\\IXKZQf@iAzCKXIVIXIX]p@GHEFIFKDOJGDOPURKJKJWZgAxAIJGLEHADa@zA[jAYfAK\\Od@u@tBGRENEVCRCR?N?JAX?Z?V@tC?b@?b@A`@A`@C`@Eb@E`@QvACVC^Ej@Cl@Cd@C\\Gl@E\\?BCPEVET{@nDCTIj@Ip@[|Cg@xFEZIVKXMNMLQNWPQJQFQDO@O?O?cBOMAOEQGEAYOIEUM[SOGECKCOEMAs@IOEMEGEGEIIQ@G?OCICICg@a@EEKCMCI?yAFa@?K?I?@V@h@FjAAFCFENQ|@OHCv@@J@HBFBJLTZbADFDHBFBFBLJp@Px@L\\WLu@h@?JAFFJPVDJ@@Nd@DTWNEDCJCJAH?FQb@ABMTEHAHCVCZALAF?DCRABGPCD?FIlACR[LiAf@h@xBDZ?DCHA@E?e@JKDBDBH@D@H?F?J?LOpBATAPCNCNCLEJGNGNo@hAEHCHCHAFCDALGb@SpAAHCPEVCNGRGXi@rB{@`DIXI^w@zCI\\IZIXM`@Mb@GTITELGT_@v@MZ[`AAN]bAAB?D@D?HBDBDLH\\TBJLL@L@JCHEJSTYRk@b@QHa@N[JQDSBUBUBm@Bg@?i@A]CYEWESCSGICQEOGOGOGQIYQYSUO[Wa@]q@o@a@]][YSYQa@QYMYGMC[G_@EUAW?U@a@Bc@Fa@Hc@NwCdASHYFQDc@Hc@D_@@_@@a@?_@C[CWCSCi@M[IWKuGmCsD{A{Am@sAi@SI_@M_@Ki@MYGYEi@Ga@C]Ac@Aa@@i@@i@D_@Dc@Hi@Jc@Lc@Ne@PmAn@{XfQ_BbAiBhAQJYRsInFgF`DgBhA{At@sA`@eFpAgA`@kAp@cAt@gAfAGFqA~AuAvAcAp@m@TYHuGrBkBh@uAn@u@p@eAhAsJbKy@x@q@dA[t@y@vCM`@Yx@m@rAiArA_@{@m@qAiCkGm@uAOWOKQKQGe@I[E]AYBa@DWF_@LcAj@sAt@u@b@m@\\QFUFW?UAi@Gg@Gg@G]?i@Dk@Bw@LaANc@Fa@D[A[Eo@Ka@IQOKOGSK_@M]Q]QWUYMUEQE]@W?E@IHWHYFUD_@Je@Le@JYDGFINMJGXIJERKTO\\UbBoAJGJMNMR]Zo@L]d@aAJQb@w@p@mAZk@t@kAeBcCS_@M]VQVUV[FIh@u@FMJHl@j@Rb@LLl@PL@b@i@PQLBaAtAsAhB_AnAu@jA[j@q@lAc@v@KPe@`AM\\[n@S\\OLKLKFcBnA]TUNSJKDYHKFOLGHEFKXMd@Kd@E^GTIXIVAH?DAVD\\DPLTTXPVP\\L\\J^FRJNPN`@Hn@JZDZ@`@Eb@G`AOv@Mj@Ch@E\\?f@Ff@Fh@FT@V?TGPGl@]t@c@rAu@bAk@^MVG`@EXC\\@ZDd@HPFPJNJNVl@tAhCjGl@pA^z@OTgAp@aDxA{@p@g@j@y@rAwDxG_@l@k@r@aAt@i@Xw@Vy@L_Gf@mBNwGf@q@@kAEgAQoAo@o@g@e@i@_BeCyA_CaBkCcAwA}@s@sBw@{A{@aBaBm@g@o@Sc@Ei@@e@Hc@Pa@\\Y^[n@Qr@EVC^AZ@t@?f@?n@AZCVEVGZITGPS\\KNON[ZGFg@`@]^OROZM\\IVERMd@Qp@e@jB]rAU~@YhAs@pCi@vBOj@Qt@MZKTKPMLKJSPa@^SVUXKPKTIRQj@[vASz@Sh@Uh@Yb@UZQPMJYR]TG?E@CAAACCLIHGJKPSJUTq@X{@Nq@Re@Ha@Fe@?c@@YHYPWRWHQFYJ]Nk@@AHYN[@AJSPUJKFPRVp@f@BILe@DGBK@a@DYDOP@THh@wBr@qCXiAT_A\\sAd@kBPq@Le@DSHWL]N[NS\\_@f@a@FGZ[NOJOR]FQHUF[DWBW@[?o@?g@Au@@[B_@DWPs@Zo@X_@`@]b@Qd@Ih@Ab@Dn@Rl@f@`B`BzAz@rBv@|@r@bAvA`BjCxA~B~AdCd@h@n@f@nAn@fAPjADp@AvGg@lBO~Fg@x@Mv@Wh@Y`Au@j@s@^m@vDyGx@sAf@k@z@q@`DyAfAq@NUhAsAl@sAXy@La@x@wCZu@p@eAx@y@rJcKdAiAt@q@tAo@jBi@tGsBXIl@UbAq@tAwApA_BFGfAgAbAu@jAq@fAa@dFqArAa@zAu@fBiAfFaDrIoFXSPKhBiA~AcAzXgQlAo@d@Qb@Ob@Mh@Kb@I^Eh@Eh@A`@Ab@@\\@`@Bh@FXDXFh@L^J^LRHrAh@zAl@rDzAtGlCVJZHh@LRBVBZB^B`@?^A^Ab@Eb@IPEXGRIvCeAb@O`@Ib@G`@CTAV?T@^DZFLBXFXL`@PXPXR\\Z`@\\p@n@`@\\ZVTNXRXPPHNFNFNFPDHBRFRBVDXD\\Bh@@f@?l@CTCTCRCPEZK`@OPId@SPKNIjA}@dCuBv@o@~@g@VMlBu@zBy@jAa@tKyDbDiAfC_AZKRKVKTM`@U^UZU\\[r@s@j@s@h@u@d@y@FMBEBIP_@DMJULa@Ne@Le@DUBIBKDSF_@Hm@Js@x@eJvC_\\Fc@Fs@rAeOzCc]HuA@m@@{@CcAGoAKiAMaA}@}ESkAOuAEi@Ai@?Y?]?Y@g@??@[BWBa@BQBSBWHc@DWNo@HYHYHWJYhA{CPg@J[HYH]DUF[DYDYBYB_@B_@@a@@_@JuFD}A?GLcBVgBb@kCBWLsAFoBFiCF}AJyAf@_EVqBj@kET}ApCaTjA}If@sEN}BFeBF}AF}@J{@R}@Tw@Xq@b@u@d@k@d@e@rF}Dj@g@j@m@^i@HM~@mBfC}DvCqE`@w@\\}@R{@d@uC~CcRXuAT_AZw@Te@^m@`@e@j@g@l@]h@Up@QdDa@n@Mh@Of@Sh@[j@i@x@u@p@q@zE{EdAw@PMPKb@S`@OVG^Eh@Gb@CjC?~AOnAc@j@]f@_@bAaAtA_BdV}Wp@u@d@e@d@c@f@]p@]rGmCt@]j@]n@e@lFwGj@q@f@e@h@a@t@_@bG_D`Ai@p@e@j@k@zEgGb@k@b@s@f@gA\\aAr@gC^_A`@s@d@q@f@g@n@g@l@Wr@UrBk@v@Yp@a@l@c@`@g@`@i@Zo@^aA`AaD\\{@\\o@`@k@d@g@\\Y\\Uv@[f@Od@If@EpTg@|AEpGP|EJn@At@G~@Qn@Wh@]n@g@f@k@^k@tBcEh@aA`@i@p@o@f@]p@]jOwGlDeBrGmE|@w@jE_E~@i@bAa@`C}@h@[p@e@d@c@p@cAhDeGn@aAh@o@r@m@j@]~@c@dq@uWn@Sj@Ol@Il@Cd@?d@Dh@HzDjAl@Hp@Ft@Ah@Eb@Il@OdTyGv@Ur@Qt@Mx@Kn@Gn@ClAAtAH~Fp@bCXx@Fv@@z@C~@Kp@Mv@St@[r@a@vHaFtBuA~@i@hAg@|@Yv@QjAOhAGbY_AfDMbBMnASpBe@|Bu@rSsHlFkBn@Sr@Mp@IhAC|CLfMx@v@B`CQfAWnCs@zGgBfE{A|LwFzLeElLkElNyKjR_MvGsExHaF`HsEpAeAfEiEx@{@|@u@z@k@dFaCbD{AFCb@SpBeAfAm@vA_Ar@g@~HoFfQiLrCqBDClA_@l@MPGb@Eb@Ap@DF?D?B?BABA@EDK@O@M@IDKDGFGZIl@KLAZI`@Kd@O^S^W\\YxBaCJK@A@CNMBDPb@@DHNpArAVVNLNHTB`@@V?F?T?PFb@THBRDH@VDFHh@`@TJPFD@D?@UXmAb@Nb@RbAf@~AbAV{AP_AFw@Ho@j@AR?R@^DL@T@T@n@A?OMmAZIFFFDJ?l@IImAG}@?S@M@Q@KHSHYJWHS@CPe@J_@HYT{@Lo@BS@GHE`@AD?C}@Ae@Ac@HWZsAH]FQNa@FOFQFODMFQRi@`AkCDKDM@IH]Dc@RaB@Oj@sFBSZwCJmABkA?YFuGJ}AL}@Fe@Ho@@ELgAb@_EjA}JHo@D]BSP_BNq@R}@J_@BOBKBK@CJg@Nw@VgBRuBDu@HeBH}BBqA?uC?OC_BCcCAcBEeAIcAQyAaAeIc@oDMsAK{AGaAAu@@iAhAqY`@iK?GLmCJgA`@qCVeBfDsSN{@jJwl@Hk@N_AHe@hCcPVeBNuATuCT{CtAcRR_Dv@cUf@{NHsBDs@Ju@dDiQd@oBxA{FzEsS\\mAZ_AbGoNvGsOn@sArCiFf@gA^_AvEiOd@qAd@eAj@eAr@aAv@cAf@e@d@[nD{Ab@S`@Y^[b@i@Re@HWVaA\\qBXgBHkAHm@Lc@P]LU`@_@HQ?E?OCKIIIIGOGUCS@]@Sd@qDPk@BGBKb@s@LURW\\]DG@SP]JSZLFJFh@Jl@","legs":[{"km":31.1,"min":31},{"km":7.7,"min":8},{"km":5.4,"min":6},{"km":39.4,"min":36}]},"d24":{"wps":["bodonal","segura","fuentes","bodonal"],"km":27.4,"min":68,"poly":"wpygFdn`g@Km@Gi@GK[MDEBE|@{@PMBADGVe@Nm@Xm@\\i@rAyANWJUXs@BIHSJWPa@@CBERa@HMLOpBgBX[`@k@Xi@rAuCXi@Ta@Za@d@m@x@eAd@g@^e@`@g@f@k@XOVa@^k@zSaWnIcLt@aAnDwET_@HQHSJc@L}@J_AHo@F[HWJ]JWd@w@h@aAd@{@Xc@LUPULMfDiC~D}CXOZWbAu@RShA{AVWb@SPI\\Kl@[dBkA`DeCzCoBz@o@vF}E`HkFZQ`@IlAG`@GZI~Ak@`@Mf@ElAKbBKAKECDIXYLINGLMLU`@eAVo@Pc@L_@Jc@Ro@DODMFKHOHOHi@BU?Eh@{AIQUs@KYSi@O[BE\\g@FILYPW^_@MSd@o@PYHIDEBCRUACIWCK?SBSBQ@G\\IBA`@I@HBj@GJALB\\MLIHC@FNFPJXHXJ`@BFDNFCXj@LNLNLJLBLAB@BBGDOLCDAD@FTQ\\SRK^UPKZSz@e@p@[`Ac@x@_@VO`@URGRAR?VDv@{@HK~@cARQDCDCHEPIPGL?LBLFJFHLPHTDNFTJRNNRHNJZF^Fr@LpAHf@Lf@Tl@Rb@b@~@`@x@x@jBN\\Zx@zAjE^~@b@z@p@`AxElFl@n@v@t@r@h@bAh@z@^dBj@bBf@fBd@hCd@fJzAz@J^?d@?j@ChCO`DWf@Gn@Qz@a@tAy@zD{BrE}BNIlAw@bG{Ez@i@rBmAz@e@j@Wp@Ox@MrAGbDMx@?~@B~@NfAX~E`BjBh@p@Jz@LbBJjN`@bHR`AB~@A~@G`Di@h@Eh@CbA?dGN|A@bAC~@GtAO`AO|@Sz@UvAg@z@]`Ag@jDyB~@i@t@Yt@Ql@Id@Cz@?rDP|BJdAJ|@Nj@Rh@Tl@^fA~@hD~C`Av@DBjFvC|@j@TJZXLCH?TBxAOt@KzByEhAf@b@Nb@T\\Nz@\\vAX~@mGNGLAJ?B@j@Qd@EL?JIR@v@GBIDGDILYDQBK@O?UA[CYCYAS?OBMFQBSBYBW@QBQ?S?YAU?SCSCQGQM]M]GSISIQAKAKAQ@SBOBM?QAUAS@Y?Y?_@?[AUAWCYE[Im@Eg@Ea@Go@Ea@Ea@Ic@E]Ee@G]Gk@E]EWE]E]EWC_@AWAY@QBWDYH[DSBM@IAIAKG_@Ms@EWGa@I]GYI_@Ic@Ee@Io@C[Ci@Ak@Ck@Gs@Ci@Gw@Ek@Ek@C_@AWCO?OFUH]Pc@Xe@N]T_@NST[PSTYT]RQLUJQDSDU@W?UEOISIQGOAK?[Bk@?SD[Fg@F]Jm@Hg@De@Da@DYHc@Jc@Fa@Je@F]Fk@DW@YD[@i@@k@D{@Bi@Bg@Fa@La@J]Ja@Ha@F_@F[@WAa@?]Fm@Ba@D_@?[@U@UBg@@q@D]Dg@F]Ju@De@FYFg@Ba@Dk@Fe@F]JUHMDQ@YEYKm@Ig@E_@?WDSHOINER?VD^Hf@Jl@DXAXEPILKTG\\Gd@Ej@C`@Gf@GXEd@Kt@G\\Ef@E\\Ap@Cf@ATAT?ZE^C`@Gl@?\\@`@AVGZG^I`@K`@K\\M`@G`@Cf@Ch@Ez@Aj@Ah@EZAXEVGj@G\\Kd@G`@Kb@Ib@EXE`@Ed@If@Kl@G\\Gf@EZ?RCj@?Z@JFNHPHRDN?TAVETERKPMTSPU\\UXQRUZORU^O\\Yd@Qb@I\\GT?NBN@VB^Dj@Dj@Fv@Bh@Fr@Bj@@j@Bh@BZBTDXDd@Hb@H^FXH\\F`@DVLr@F^@J@HAHCLERIZEXCVAP@X@VB^DVD\\D\\DVD\\Fj@F\\Dd@D\\Hb@D`@D`@Fn@D`@Df@Hl@DZBX@V@T?Z?^?XAX@R@T?PCLCNAR@P@J@JHPHRFRL\\L\\FPBPBR?R@T?X?RCPAPCVCXCRGPCL?N@RBXBX@Z?TANCJEPMXEHEFCHCHGRKVGPGNGPhAlAy@bBiB`DqAdCKJKFIBc@j@STIKQI[QmA]s@UYISOMIs@i@_Aw@eAy@u@JyANUCI?MB[YUK}@k@kFwCECaAw@iD_DgA_Am@_@i@Uk@S}@OeAK}BKsDQ{@?e@Bm@Hu@Pu@X_Ah@kDxBaAf@{@\\wAf@{@T}@RaANuAN_AFcAB}AAeGOcA?i@Bi@DaDh@_AF_A@aACcHSkNa@cBK{@Mq@KkBi@_FaBgAY_AO_ACy@?cDLsAFy@Lq@Nk@V{@d@sBlA{@h@cGzEmAv@OHsE|B{DzBuAx@{@`@o@Pg@FaDViCNk@Be@?_@?{@KgJ{AiCe@gBe@cBg@eBk@{@_@cAi@s@i@w@u@m@o@yEmFq@aAc@{@_@_A{AkE[y@O]y@kBa@y@c@_ASc@Um@Mg@Ig@MqAGs@G_@K[IOOSSOUKOGQIEGGKKWCMGBo@LQFQHIDEBEBSP_AbAIJw@z@WE]r@[l@Yd@W^UX]^UR_@XaAr@q@h@WNm@Z[LYLUBc@D_@F[CK@QDQFKFWVMN{@HYBKBQH]`@[XININGJELENSn@Kb@M^Qb@Wn@a@dAMTMLOFMHYXEHDB@JcBJmAJg@Da@L_Bj@[Ha@FmAFa@H[PaHjFwF|E{@n@{CnBaDdCeBjAUBKAMAa@GSDIDQZu@hA]d@k@f@MNq@p@YXUV_E|CgDhCMLQTMTYb@e@z@i@`Ae@v@KVK\\IVGZIn@K~@M|@Kb@IRIPU^oDvEu@`AoIbL{S`W_@j@W`@M`@E`@Aj@L|AJrAPhCA`@C^Kb@Qf@iQ~\\a@p@MNCDYR_@TYLQ?MCGGMO[_@cCn@]wAOs@AA","legs":[{"km":4.4,"min":7},{"km":10.9,"min":37},{"km":12.1,"min":24}]},"d26":{"wps":["bodonal","salvaleon","salvatierra","burguillos","bodonal"],"km":143.0,"min":172,"poly":"wpygFdn`g@@@Nr@\\vAbCo@Z^LNBL?JCHCFKF_@Vu@b@s@d@mAt@iBrAeB`A]XUXS\\KTIXM|@a@vCe@zCIj@IVSd@c@h@_@Za@Xc@RoDzAe@Zg@d@w@bAs@`Ak@dAe@dAe@pAwEhO_@~@g@fAsChFo@rAwGrOcGnN[~@]lA{ErSyAzFe@nBeDhQKt@Er@IrBg@zNw@bUS~CuAbRUzCUtCOtAWdBiCbPId@O~@Ij@kJvl@Oz@gDrSWdBa@pCKfAMlC?Fa@hKiApYAhA@t@F`AJzALrAb@nD`AdIPxAHbADdA@bBBbCB~A?N?tCCpAI|BIdBEt@StBWfBOv@Kf@ABCJCJCNK^S|@Op@Q~ACRE\\In@kA|Jc@~DMfAADIn@Gd@M|@K|AGtG?XCjAKlA[vCCRk@rFANS`BEb@I\\AHELEJaAjCSh@GPELGNGPGNO`@GPI\\[rAIVKh@GVUlAHE`@AD?BJBZF`ABj@B`ADl@Df@Bj@?B?BAr@?B?LAd@EjAAx@?`@CNO~@Or@AFADADAB[F]L_@PSPMFKDE@u@GI?a@GEAi@OMEMMu@UYKoAg@{Ae@]Ks@O]KSEUCYHQFQJUNORW^U\\GNGIWEIASEICc@UQGU?G?W?a@AUCOIOMWWqAsAIOAEQc@CEOLABA@KJyB`C]X_@V_@Re@Na@J[HM@m@J[HG@KDGDEDGHAFCR?N@FBFBABAKCMAm@Cg@@o@D]FWFi@RQJOLEBsCpBgQhL_InFs@f@wA~@gAl@qBdAc@RGBcDzAeF`C{@j@}@t@y@z@gEhEqAdAaHrEyH`FwGrEkR~LmNxKmLjE{LdE}LvFgEzA{GfBoCr@gAVaCPw@CgMy@}CMiABq@Hs@Lo@RmFjBsSrH}Bt@qBd@oARcBLgDLcY~@iAFkANw@P}@XiAf@_Ah@uBtAwH`Fs@`@u@Zw@Rq@L_AJ{@Bw@Ay@GcCY_Gq@uAImA@o@Bo@Fy@Ju@Ls@Pw@TeTxGm@Nc@Hi@Du@@q@Gm@I{DkAi@Ie@Ee@?m@Bm@Hk@No@Req@tW_Ab@k@\\s@l@i@n@o@`AiDdGq@bAe@b@q@d@i@ZaC|@cA`@_Ah@kE~D}@v@sGlEmDdBkOvGq@\\g@\\q@n@a@h@i@`AuBbE_@j@g@j@o@f@i@\\o@V_APu@Fo@@}EKqGQ}ADqTf@g@De@Hg@Nw@Z]T]Xe@f@a@j@]n@]z@aA`D_@`A[n@a@h@a@f@m@b@q@`@w@XsBj@s@Tm@Vo@f@g@f@e@p@a@r@_@~@s@fC]`Ag@fAc@r@c@j@{EfGk@j@q@d@aAh@cG~Cu@^i@`@g@d@k@p@mFvGo@d@k@\\u@\\sGlCq@\\g@\\e@b@e@d@q@t@eV|WuA~AcA`Ag@^k@\\oAb@_BNkC?c@Bi@F_@DWFa@Nc@RQJQLeAv@{EzEq@p@y@t@k@h@i@Zg@Ri@No@LeD`@q@Pi@Tm@\\k@f@a@d@_@l@Ud@[v@U~@YtA_DbRe@tCSz@]|@a@v@wCpEgC|D_AlBIL_@h@k@l@k@f@sF|De@d@e@j@c@t@Yp@Uv@S|@Kz@G|@G|AGdBO|Bg@rEkA|IqC`TU|Ak@jEWpBg@~DKxAG|AGhCGnBMrACVc@jCWfBMbB?FE|AKtFA^A`@C^C^CXEXEXGZETI\\IXKZQf@iAzCKXIVIXIXOn@EVIb@CVCRCPC`@CVAZ??Af@?X?\\?X@h@Dh@NtARjA|@|EL`AJhAFnABbAAz@Al@ItA{Cb]sAdOGr@Gb@wC~[y@dJKr@Il@G^ERCJCHETMd@Od@M`@KTELQ^CHCDGLe@x@i@t@k@r@s@r@]Z[T_@Ta@TULWJSJ[JgC~@cDhAuKxDkA`@{Bx@mBt@WL_Af@w@n@eCtBkA|@OHQJe@RQHa@N[JQDSBUBUBm@Bg@?i@A]CYEWESCSGICQEOGOGOGQIYQYSUO[Wa@]q@o@a@]][YSYQa@QYMYGMC[G_@EUAW?U@a@Bc@Fa@Hc@NwCdASHYFQDc@Hc@D_@@_@@a@?_@C[CWCSCi@M[IWKuGmCsD{A{Am@sAi@SI_@M_@Ki@MYGYEi@Ga@C]Ac@Aa@@i@@i@D_@Dc@Hi@Jc@Lc@Ne@PmAn@{XfQ_BbAiBhAQJYRsInFgF`DgBhA{At@sA`@eFpAgA`@kAp@cAt@gAfAGFqA~AuAvAcAp@m@TYHuGrBkBh@uAn@u@p@eAhAsJbKy@x@q@dA[t@y@vCM`@Yx@m@rAiArAOTgAp@aDxA{@p@g@j@y@rAwDxG_@l@k@r@aAt@i@Xw@Vy@L_Gf@mBNwGf@q@@kAEgAQoAo@o@g@e@i@_BeCyA_CaBkCcAwA}@s@sBw@{A{@aBaBm@g@o@Sc@Ei@@e@Hc@Pa@\\Y^[n@Qr@EVC^AZ@t@?f@?n@AZCVEVGZITGPS\\KNON[ZGFg@`@]^OROZM\\IVERMd@Qp@e@jB]rAU~@YhAs@pCi@vBOj@Qt@MZKTKPMLKJSPa@^SVUXKPKTIRQj@[vASz@Sh@Uh@Yb@UZQPMJYR]TWLOHOJIDYTQLSRa@^_@`@UVYZ[T[Ta@Ni@Fc@Aa@Ee@Ka@MMEq@OQEY@o@Ha@Rm@d@mFdGq@p@k@\\a@Ha@FKAS?g@Gc@Ok@_@kAy@gAc@u@Sw@IgAAo@F_ATs@Zs@f@yBpBm@f@w@d@q@Zw@PcAJaBFoAJi@Lm@Vu@b@{@z@s@|@k@rAu@|Bi@lAi@z@m@r@o@f@_Ad@k@T}@TmAL{AF{AEkAQiAe@q@_@eAkAu@mA{@gA]g@m@m@eAs@cAa@_Cg@_C_@qBSwACoADuANuAZiA`@iAj@mAx@y@r@aAdA{@lAs@pAi@pAk@`B_CxH}E|OYt@Yl@a@l@_@h@qCdCkGxFqAbAiBjAsDrBqAdAsAdBeBrB}A|A{A~@oA`@mAVsNv@_BNwDn@ag@dJgDv@oCx@}_@dN{BrAcAbAsIhLo@v@wAhAgGxCwClAy|@j`@cLtDqM`EwAh@k@Vw@`@i@\\C@CBoAv@QJ_LpGcFhCuj@fR{PpGmDx@kMx@iCNePx@cm@~CiFVqF\\_Re@e@CuPo@cD?kEAaBHqANsGbAgQnDeBPeBD}NsBwBWw@?aAD}Er@yANoAHqAAoBIyAQ]Mm@S{FyCoAg@y@Mq@IS@QIW?g@BSAQCOGMKQCCIQKW?sMdAUBk@Fi@BI?C?CAEEi@s@GG]c@}@eAyAw@{@e@kAm@c@UwAi@yA_@KCSIWImBm@YKYIGAME_@MQGmA_@_F{A]KHODMDY@QFiC@]BcB?O?WD{BB_CFqD?IByA?KCUAC]s@CIEOAO?SDo@Du@Hw@De@@Qj@oFP{AFc@b@oBXyAj@qCb@{BNu@Hc@Hk@D[@_@@_@A[Ce@Gc@Ic@a@eBKw@Ec@Aa@?g@Be@Fe@Jc@Lc@Ri@dB}Dn@}ALa@J_@F_@Hg@Dm@@i@?w@EgNAsEAiDCgE?yB@y@@u@D}@Dk@Hq@LsA~@aJPiBj@cFHaAHs@JcAJs@L{@N}@ZwAjAkEXgAViARiAFc@D_@HkAHcADcCJaDByA@}A@iACiCG{GEeCEsAGuAI}AUiDc@yFq@uIM_BEaAAu@@cADo@Hs@Hm@Lq@Pm@Ng@Vo@Zi@T_@R[Za@j@i@lAmA`B_BvDqDbBaBRQJKp@s@z@_AvAaB|AkBjAwAn@y@T[Rc@FWD[BY@]?YC_@G_@M_@KYOUSQWQWM[Kk@M{Co@y@Q_@MYMYOUQWSQSQUU_@We@c@aAaC}Eu@_Bi@kAs@aBe@}@[e@OSCESU]YYWa@WYO]Se@Mg@M_Ck@qBg@cAW^g@TQPKvA_@XIv@Yd@SPKLKn@m@DERYVWLGrAIXEXI\\Gn@M`@I`@A`AAVAPErBa@hB_@JCREAYAI@m@@MF_AJ?LCJ?J@D?NJR?B?RC\\CRERC^EVE?WOEa@E_@@MAyA^O?IBIEa@Gg@KS?QKMEMGGGO]US]S]MWG{@OMEc@MOI]Mm@U_@Mi@Kg@Ac@EM?S?i@JmAXyA^y@PYBS?]A{@GyCYg@AaADS@SAuAIoBKo@K}@Wo@S_@I]Ey@CyAAwAAiB?c@?AQGOEEIGKAK@IDGHEJKCa@O[UWYmA}AYQSGWGeAEe@CUEOGOIKGEGGIMSKYQu@Su@G_@C[Am@?YAWESESOa@u@_Ca@uAYo@[c@q@i@_Am@y@g@k@]e@]c@c@W_@Qc@So@Q{@UaBSs@Uo@k@cBuB}F]_A[}@Oe@IOIMKOIKMMMI[KYGSAU@}AVc@BSASEOEOG_@Wc@c@_AcAa@o@OYKYWy@YeAY}@_@w@Ua@S]Y][Y[W[UoBcAaO}CqBTO@gEf@oJ}AiG`@oLyFsBaHkCwKaCaCeAiCw@mBe@e@?AMK}C}CsAsDwCs@sUQ{Fe@kDoBiAq@gCyD}NeEgDaBgD@qB{BaFYmDAgHqGoGyFwB_EqHmCkGGsEkFmIqEmAo@cAu@gAw@qOaLqCuAUKed@y@{@wCc@g@kGsHmJyJ~@y@vJaDfAcAb@a@lO}HtBgAfFyBxGaEzAaG@}FpCaZxCuDlE[zDf@zC?lEaDbAmE|BuJ|E{DlOmKjVcM`FuAlOoKpJsHdJ{FpAqDpB}LxHsFfPyHnLqTpHo@pH{XrO{OPWdGaJrLgChCiDzFPlH{BzRZT@`EFfE_AxBe@jHuFlUeIzDq@dRcDjSa@fQlC|JsBnBsBnEk@nNgNbJ{DjKwBzFmAbGsClPwMh@[l@@fCf@jAH|@J\\?x@JjAZj@LPBP?dACXCb@YTGTEn@I\\DNKTM`@Sz@s@FGDGv@{@p@{@\\]b@e@VWXSvAcAtDqC|AgAHLLHN@LALIHO?CjA`@vCbAzB|@xBjApAjAt@k@|@m@d@i@j@cAtBeIhEuHnI}PpCiEzSgb@vCsDpDgIbEwJ`EoD|AyB~BmBdGeKhDyHNYtCgJr@gG^eDzBuJ`BoJnBkDxDuJlCgLtD}H`BgC|JiElC}DdIaDtCoBpCG|CBxEw@jN_J|BiCnDcJvA{B`FsB|CeB`ImHtGyGhBsCdAgAnBkApAo@nBaClAi@`KjBjBPxBwAlCmFvBi@~Ay@hEuEt@s@lGwBnEeE|Er@jG{GvJwF~BcH`PyJ~BcE|FgIbD}AvIL~CgBrFqEbGoBvCQnB]tA_AbEkCpQ{CfC_EdDmAf@u@XiA\\cAx@cAfIsCpCy@tBOjAFfARfA`@vCxBbPlUv@~@z@t@lBbA|@V|@Jt@@~ACjBQbAQdA_@f@Yf@[j@i@`@s@`@}@V_ALw@HsAJcID}AJe@Lq@`@_Af@w@j@e@jAe@zBYp@W`@_@\\q@d@iB\\y@Za@j@[bBWb@MhEyCh@Wl@Mp@DpA\\p@NF?\\Aj@O|JeE~B_ARMb@[jAuAlAoAr@i@XOh@GrBIpH[|AO`@EdASrEsApBk@fAApDNjAGhC_@^GhAIpA@bAJjN~DjDn@pBBXFVDLMHMc@o@gAwBs@uAmAqCg@wA{CwHIUAWDQLOv@{@DG@I?KCGu@iB_@cAi@{A]{@c@wAY{@kAcE?Kv@YpAi@NEh@SpA_@DApA]JCbCm@FC^ILC^I|A[b@MPG^Id@CV?N@x@@\\?x@?t@@@?H?r@@B?~@?J@bA@|CDJ?rBBR@F?T?j@Av@GtAS`AMjAUf@Kp@UpAk@tCoAxGyC|OuCFEpJkF~K{KvBuBjFiFjRmIfAo@|@w@p@{@f@aA~B}EbC}Ez@_AnBw@xDoAd@Of@S^Y^[VQ`@g@bBaBT]\\g@j@}@lKct@dCcHxWec@tCwMnIkOjGmEhIyM~BwJMwIpEqUjBoEdCgGdGuEjB{D`KcIlAq@b@W\\OXMPED?J?B?LDDBBDBHBHA|@G~AAl@B~ABdAF`ANhARbAN~@TdAX|@Zl@T\\TVb@^b@V^Lb@JXDv@HnAJhBFR@pBPp@@v@Az@Kf@M|FeBv@Uz@Qx@INCb@?b@?b@Bf@Dh@Jx@RdAVrGtA|Bf@vAb@xAp@lAbA|FvFbAz@hAl@vA`@fD`@~Al@z@l@~DhDvApAxCrC~EjJ`@j@n@d@z@\\bHpBtAh@tAx@rCjB|FvENTTNFFZNZH\\H\\DR?N?LANCfBQ~@KfAE~@DbB^~J~CzDhAlATlABpAIbAWr@WbAm@n@m@~AyB~@oAb@Ut@Qp@@n@V^Tb@h@~@bCb@t@d@b@`@Np@Dn@Mf@_@t@u@b@e@j@_@d@Un@Kj@@z@N`At@jBxBn@l@fAVdA@`AIpF_Ar@QlAe@z@m@j@m@n@w@v@sA\\o@d@q@`@_@`Ac@fAMtA@xGZfARhAZ~Ax@`B~@fA|@r@z@j@xAd@~Aj@fCp@zC?\\?DE`@Q^YXmC|A}@fA]|@QfAIvADjF@x@JlAHd@TfAj@dAl@t@pDxCt@f@z@VhB`@~@At@Mj@]n@y@`@iAHgA?iEH{@To@pAsBP{@BeAIoCBeAR_Af@_Ab@e@j@e@dCmA~CoArDiAp@Cl@J`@VZb@Rl@Ff@?h@MjD@bAPfAXv@hDdIRt@Nt@`AnI\\rBZjA\\r@`@r@j@n@z@r@hPxKvBpA|BrAxI`EzAl@fFlBpEtAjEbAbEz@~Ev@D?D@h@FZDn@FnQxArBJnIz@pCl@`Bj@`Bv@~A~@\\RZT\\VvEdDrBtArAp@fBh@fFd@dB\\pA`@pLtFtBjAxAlAfJxJtQdRjA|A~@|AhA`C\\r@~DbIlAlBjAtAxFhF`BjBbIbO|ArBzI~HdNzLtHzGjQtOl_@n\\vE|DhF~Dvg@r_@bChBlCzA~Ar@~IdDfCzA|AlAvBvBjBbC`KvQ|BhEzGvLzAzB|AvAbM~I|BnBbPjRvc@~h@xA~Av@j@lAv@rAl@dB`@F@hB^\\Nn@Tt@Xb@RZPv@d@v@j@JJtAfAn@^zB`BzJbIfBvAzCjChCxCzE`Gr@|@f@l@JLrEtF`AdANPVTLJn@l@rB`B~DrC|ElDtAfA`@XfAx@n@b@bAt@DDHJDN@HBP?HBFBFDDF@F?BADABCHAJ?F?NBJHRLHFb@ZFDPLNHNLHFFFZXDMFQRi@`AkCDKDM@IH]Dc@RaB@Oj@sFBSZwCJmABkA?YFuGJ}AL}@Fe@Ho@@ELgAb@_EjA}JHo@D]BSP_BNq@R}@J_@BOBKBK@CJg@Nw@VgBRuBDu@HeBH}BBqA?uC?OC_BCcCAcBEeAIcAQyAaAeIc@oDMsAK{AGaAAu@@iAhAqY`@iK?GLmCJgA`@qCVeBfDsSN{@jJwl@Hk@N_AHe@hCcPVeBNuATuCT{CtAcRR_Dv@cUf@{NHsBDs@Ju@dDiQd@oBxA{FzEsS\\mAZ_AbGoNvGsOn@sArCiFf@gA^_AvEiOd@qAd@eAj@eAr@aAv@cAf@e@d@[nD{Ab@S`@Y^[b@i@Re@HWVaA\\qBXgBHkAHm@Lc@P]LU`@_@HQ?E?OCKIIIIGOGUCS@]@Sd@qDPk@BGBKb@s@LURW\\]DG@SP]JSZLFJFh@Jl@","legs":[{"km":63.6,"min":60},{"km":21.1,"min":39},{"km":18.7,"min":28},{"km":39.6,"min":45}]},"d27":{"wps":["bodonal","monesterio","zafra","bodonal"],"km":129.4,"min":122,"poly":"wpygFdn`g@Km@Gi@GK[MDEBE|@{@PMBADGVe@Nm@Xm@\\i@rAyANWJUXs@BIHSJWPa@@CBERa@HMLOpBgBX[`@k@Xi@rAuCXi@Ta@Za@d@m@x@eAd@g@^e@`@g@f@k@XOVa@^k@zSaWnIcLt@aAnDwET_@HQHSJc@L}@J_AHo@F[HWJ]JWd@w@h@aAd@{@Xc@LUPULMfDiC~D}CXOZWdAcAn@w@rAsBJUl@oAr@eBv@mCd@mCTwBJ_AD_AFuADaA?a@AkAC}@E}@I}AOuBmBqUYwDCS_BcS[wDCe@Cs@Am@?o@@m@@u@FwABs@Hy@Hu@NqAN_ANw@No@XcARo@`@kAf@iA^w@f@_At@eAj@u@z@}@t@s@t@m@r@e@ZQ`@Up@[ZOd@Op@Sf@M`@K^GXEb@GbAIzAIz@EpGWzCMdCK|@GbEQv@Ap@C|@?\\?\\?`AB\\BXBfALv@Nx@RpCr@l@L|@Nv@Hh@BZ@d@@h@Ah@Cp@Eh@IbAS\\Mf@Qh@Sh@Yf@[f@[j@c@j@k@`@c@j@w@Zc@`@q@`@u@f@}@h@y@b@m@d@i@RQRQTQROTMTOVMPKXKfA]xAUzAExAFbBVxAh@FBhIpDhBx@bEhBdKpE`Bn@xBj@hBP~A@d@?RAjAC\\Cx@Iz@OvAc@h@QfAi@^UbBmAXU`AaAbAuAj@}@f@_AP_@Tk@Pc@^{@nAgD^gAHWDYDm@@q@DoBDcED_D@i@@WBUFYHYh@gBbAeDdAcDJ[Rk@AGAGCEMSIIIGEGuA_EU{@Ms@KcACw@YcWQgPAs@MyMHsAV_AVm@|FcKTa@Ve@P]Ri@Nm@tHu_@XyAXaAZ{@`G_MbC}EZw@Ts@N_AFq@@o@Ao@Ei@Ks@Oo@iDmLQs@I{@G_Ao@wPEs@Im@Uq@wAiDSk@Ki@Ce@?c@Do@jBwILw@@s@Au@Mq@Si@]g@uDqDc@m@Ui@Qo@Ko@Aq@Bu@Jq@`BeKb@aBv@_CnBmF`@cARu@Hc@Fo@@u@Ee@Ki@Mm@Yi@iC{Da@y@Uo@U{@Mw@I_AA{@BcAPcBT_Af@}ANq@Bg@?s@KwCAoB?gABqAFcALqANcAP_AT{@Rs@|CuJLy@H_AN_EBs@Hq@Lq@Vq@Xo@~FuMNc@Hg@Fo@@c@Cs@OcAeGoYk@iAyByBa@}@QuAR_BrAcGTqB?y@IoAMgBm@}J?EAcCb@oDhBqGPyCKqDg@iFiBiRi@yFIqACwA?qADqAFy@JgARmARaARw@V{@n@cBXo@xBeFdEuJp@{Af@_Aj@u@b@g@b@_@vA}@tC{Al@a@f@c@Zk@\\{@Ju@H}@By@JuBj@yMBgA@aAAiAS{GQyG?o@@o@Do@^uDBk@@k@Eo@]}CGqACmA?mCEoBGcAIaA_@kBkBaIIYQe@_@y@sBqDmCyEYm@Ui@Oi@aA_FSs@Wy@]}@eAaCwFwLc@u@m@u@m@m@q@g@uC}Aq@g@_@c@Ug@Qm@I{@?k@?y@J{BAu@Go@Kq@k@eCKw@Cq@?y@LqAL_APi@`AgCLe@DWFa@@[?e@Ac@Eg@Kc@Oa@S_@Y]a@Wa@Q[IUC]@a@DkGhAwAXe@BO@]C_@GUGSMWSUUQYSe@K_@G]Ga@Am@Bi@Fi@Ni@fAcDb@}AlAgGb@qCPqAF_AJ}B@kA@}AEs@Eq@}AaHKs@Es@C{@@mALqBtBkYHmADkA?qAC_AE_AMaASgAS{@So@Sg@a@y@w@eAaFuGm@aA[s@U{@O{@GaA?m@@g@Do@LcAPq@Xq@Zm@zAsBTa@Tc@Nc@Jo@De@Bi@Cg@Ec@Ia@Mc@Q_@W_@]_@sAkAc@e@e@m@_@o@[s@Yy@Qu@Ku@Iu@EqA@s@B_AH_ANaAj@qCJu@Di@?k@Ey@a@}FIw@GUK[Q]Wa@UUYSWOWGUG[EoAGo@Eg@Gi@Mc@Oe@Sg@]e@a@c@g@_@o@_@{@Sk@Ok@M{@KkACw@?m@By@@q@@M@m@@m@BwB@e@@cBC}BYcCo@oC{@qDYaCCiAPoC^gB~@aBrAmAfAi@t@Q`Ee@t@[`@]`@q@\\s@PgABuAUeBsBcF[_BOoAYyBg@wAwCuD_@aASiA?iB\\gBt@gAzBuBd@o@Vm@Ty@nCgLJQNKVEn@Ld@?d@ItFiCfAwApAcEd@q@dAw@bEeBzCsA~Ao@LE~BgAbEqBl@e@x@y@b@]h@u@LSh@}@vA_D`@kA^cBf@eEL_E?}AImCq@cNE_AGeAKyBIaCKcCYsGSeBUoAk@kBW_AOaAIk@Ao@BuALaATcA\\{@dBuCbAsDPoCKwCcAoEkAyDWyASwEP}ENeBX}Bn@uE\\wBj@qBrBoDPWd@m@OYESCWBYHUJQVSTSJUJ]b@cFH@HAHEDIBI@M?KCMGIIEIAL]AsDFm@IwAC_@QwBv@[LKDKFMPu@BKf@mBD@h@cBFG^UTM\\OH@F@B?FADCHEFKBGTwBFm@PgAAOy@iCGQa@o@IKOLEBo@d@UNeBdAIDGDs@^UJ??QFODWBK@]D]DE@K@MB]LaAf@_@N[J}@NoAPK@o@DK?O@c@?OBIBOFSPa@\\oKpJ}CrCg@b@oAfAWPi@`@c@TWLUJq@Tq@TcA\\C@OF_@PWN]VmDlCkAl@mB\\sL^wJdB{CQwDaCgBgCAAIK_DgDyCqCaBiAc@g@EGOg@Kw@JwGFmBLuIDaC?qAG_AYw@c@e@i@Qa@?o@LuCvAmA\\qANsA?yASsLaCwL{CwE{@iHs@mJCwH`@_M~BkHfCuE~BkBr@}LnG{GzCsAd@oDtAgD|@cCd@kFn@aBPgFPy@@u]MgFFwBLoCXgDf@yCp@wATqCnAeF~BuFbDuKhHyGdEuEjCaGfCcFvAqF~@uFf@sH?gHe@gIyA{Ba@qMwEmJeDsGaBeHiAgDQcEGeDD_EX{D`@mJtAoEn@mE^eGXeD@{EI_M}@iKo@kH?uF\\oC\\gGrAiFbByHrD{JzFgIhE_JpDgCv@kG~AcHhAqKdAoFb@aJr@gQvBsHzAwFxAqF|AsMzEgI`E{LtHyL`HqEzBiGrBwEbAyAT{AP{ALyAF{AD}A@{AA{AE{AIwAM{@K_AMyAWyAYwA_@wAc@wAe@sAi@uAm@uBeA{DqB_EyB}C_BaD}AsCiA{CeAyD}@aBYe@KoIq@{IDeIt@kEz@cDdAgEbBke@fSyJfDgKpC_JtBuGfAwAVqPlBsIl@}BHkCJqHLyEBwZAqKZ_I~@qH~AkErAyTzI_GpBiG|AiFx@mHp@aJL_[oAwRi@eSOeOPyO\\{G`@g@DgFn@uE|@cG|AcGzB_G|CgGdE}FjEwFtEmHnFgElCyI`EqGrByEhAqG~@}DZaFRsLEwPCyM^oIj@aE^eJjAmIjBeFzAyGlCoG~CcBbAgI|E_LzJeY|YmOzMyJrGqEfCiGnC{FpBog@bNiMrD}GrCkF~BoBdAwCxA{FxCyVvMaBv@oDdBoAj@yDvA{C|@gE|@wCb@mCV_CNkDHeCBaA?{H?{ESy@A{@@oO?}AA{@Mo@Y]e@Mg@?g@Jo@X_@b@Ql@@`@TTb@Fl@?TC~A_@xCcA~Ie@fFg@fFS|Ae@|DCZWhAYj@U^SRKTEZ?ZFXJVDNDd@Av@Kz@Up@Wr@g@rAkA|CmDtIO^mGbPwExLs@hBgDpIgAnCy@dCYbAUt@YjAWbAWlAQz@QfAYjBKz@GZ]rC?^@`@@v@An@?JGl@UfBWbBiDhUQjAe@|BKv@E\\aB~MIt@aAzHERENAFEFIJIFMFKDC@OAIEGCGCEG?GAICGCEEIGGIEGAIAI@IBGDEDCDCFCDAFAJ?J@J@HBHDHFFDBDBF@F@FHHPFNFTDVBR@TB\\@X@`@@\\?^?^EpAEd@KjAUnBoBxOGd@uDlZaB|HgC~L{CxN}@~CwCrIm@~A_AdCg@zAq@`Bi@v@GHK@IDGHCHCJ?H@HBHYlAuBhFsA~Bw@tAU^eLtOKJC@IDEAKAGBGBGDEJAFAH?FEVELGHQXi@t@qGtIkBbCOVIJIJYd@Q\\GJ[l@e@`AqArCsApCc@~@]h@Y\\[V_@X[PI@UBQAMCQOEEECGCGAG?G@E@GDEDCFEN?@AH@LBLDJDFFDHBF?ZVnA|ALP{@jA@Dr@xCBHML]\\MNEDABABSFC@C@E@CECAAAEAE@A@CBCDAFGDIB[JSBgANOBcCZSDF^J`AFf@D^Ht@NhA@T@T?L@NFfABx@A^AVG`AKjACr@@bA?HNh@C@c@NMF_@PGBi@\\]RUNEDY`@]t@OZKNC@g@f@UP[NWPGDGDkA|@GDMRGHWTIAGAADADABCBCDC@gA`AiA`AMJSNOLIJEDIHMN}@bAw@t@wArAqBlBi@h@STORQXgBpC}@|AU`@GPMZKZCNCHOj@AFCFADCBCBAB?DEh@AHCLCLERERI`@CJCDEHGJE?IBIDGDGJEHAFCFAH?P?D?@@F@JDJBBDHFFFDFBF@D?H?B?DA\\BPL\\b@PNr@|@d@l@j@l@p@l@bAv@`Al@z@b@v@\\vAd@`@JhFlAbAVz@RhB\\dBTbBNvALdAD~ABL?tA@nACbACrAGzAMpAOnAQrAW~A[bBe@tAa@pC{@j@QfBk@f@OZKfAc@b@U|@g@z@k@~@s@j@k@bAeAn@y@`AwAl@iAp@uAp@gB`@uAFOj@eCl@uCbA{E`@uAHSRMF@L?HAFC|@b@|@jA^`@^Td@Nj@Jt@Hf@B^?`@E^IZKZQ`@]f@k@h@y@\\e@^a@\\W\\Q^I\\Cb@?tCN`BHl@D^F^JVHb@Pl@f@n@`@d@T\\LVD`@B`@A^EnASd@GZ@ZB^HjAZtAb@vAd@pBt@fBx@rFhCfGxCt@`@h@Z`@\\l@j@d@l@Xd@d@x@p@vAb@~@t@`B@Bv@hB^v@Xf@FHV`@\\f@TVVZtDbE`EvEnBhC`FlHpGrJ|@tAdA|A^r@\\l@Rh@Tj@Rn@Nv@Hf@@HTzAlAzJzAzL^tCPlABPJf@R`A\\lAJ\\l@pBpCbJHVnB~GZjAb@dBx@`DpAvFjGzXvGxYlCpLH\\r@dD|B|JFXnApFXbATv@Xz@|BdGp@fBVr@DPNf@@FH`@Np@Jv@\\tCx@bHt@lGHr@L~@NlAl@`FdA~ILfB^jD|@rHZ`C@JTzB|BfQ^fCr@zF`A|Hj@tDp@~Cd@bBnAhFlBxHt@hC`@|@b@`Ar@bAz@z@lBfBlAlA|@fAn@jAh@vAtAdGvBdJv@jB`AzA`A`AtAz@bDfArAn@nAdA|DnEfA|A`AhB~@hC`DnL`@tAp@dBdAtBfAhBdB`ChHzILPdCxCpAlAfAj@xC`AtAp@hAfApItL~AzBfApA`BvA`DtBz@p@~A`BbLvMxGtHnAvAjAdA~AjArEvC|D`CLF|@f@~@^XHn@RlB\\jEh@jBFhOYxAApALpA^~NjGbSvHtAn@x@t@`@r@`@`Al@pCTr@\\n@^`@d@Xp@RxALp@Jp@RbAv@p@n@LNb@v@Lb@Hh@?JBL?T?ZA|@G~AAl@B~ABdAF`ANhARbAN~@TdAX|@Zl@T\\TVb@^b@V^Lb@JXDv@HnAJhBFR@pBPp@@v@Az@Kf@M|FeBv@Uz@Qx@INCb@?b@?b@Bf@Dh@Jx@RdAVrGtA|Bf@vAb@xAp@lAbA|FvFbAz@hAl@vA`@fD`@~Al@z@l@~DhDvApAxCrC~EjJ`@j@n@d@z@\\bHpBtAh@tAx@rCjB|FvENTTNFFZNZH\\H\\DR?N?LANCfBQ~@KfAE~@DbB^~J~CzDhAlATlABpAIbAWr@WbAm@n@m@~AyB~@oAb@Ut@Qp@@n@V^Tb@h@~@bCb@t@d@b@`@Np@Dn@Mf@_@t@u@b@e@j@_@d@Un@Kj@@z@N`At@jBxBn@l@fAVdA@`AIpF_Ar@QlAe@z@m@j@m@n@w@v@sA\\o@d@q@`@_@`Ac@fAMtA@xGZfARhAZ~Ax@`B~@fA|@r@z@j@xAd@~Aj@fCp@zC?\\?DE`@Q^YXmC|A}@fA]|@QfAIvADjF@x@JlAHd@TfAj@dAl@t@pDxCt@f@z@VhB`@~@At@Mj@]n@y@`@iAHgA?iEH{@To@pAsBP{@BeAIoCBeAR_Af@_Ab@e@j@e@dCmA~CoArDiAp@Cl@J`@VZb@Rl@Ff@?h@MjD@bAPfAXv@hDdIRt@Nt@`AnI\\rBZjA\\r@`@r@j@n@z@r@hPxKvBpA|BrAxI`EzAl@fFlBpEtAjEbAbEz@~Ev@D?D@h@FZDn@FnQxArBJnIz@pCl@`Bj@`Bv@~A~@\\RZT\\VvEdDrBtArAp@fBh@fFd@dB\\pA`@pLtFtBjAxAlAfJxJtQdRjA|A~@|AhA`C\\r@~DbIlAlBjAtAxFhF`BjBbIbO|ArBzI~HdNzLtHzGjQtOl_@n\\vE|DhF~Dvg@r_@bChBlCzA~Ar@~IdDfCzA|AlAvBvBjBbC`KvQ|BhEzGvLzAzB|AvAbM~I|BnBbPjRvc@~h@xA~Av@j@lAv@rAl@dB`@F@hB^\\Nn@Tt@Xb@RZPv@d@v@j@JJtAfAn@^zB`BzJbIfBvAzCjChCxCzE`Gr@|@f@l@JLrEtF`AdANPVTLJn@l@rB`B~DrC|ElDtAfA`@XfAx@n@b@bAt@DDHJDN@HBP?HBFBFDDF@F?BADABCHAJ?F?NBJHRLHFb@ZFDPLNHNLHFFFZXDMFQRi@`AkCDKDM@IH]Dc@RaB@Oj@sFBSZwCJmABkA?YFuGJ}AL}@Fe@Ho@@ELgAb@_EjA}JHo@D]BSP_BNq@R}@J_@BOBKBK@CJg@Nw@VgBRuBDu@HeBH}BBqA?uC?OC_BCcCAcBEeAIcAQyAaAeIc@oDMsAK{AGaAAu@@iAhAqY`@iK?GLmCJgA`@qCVeBfDsSN{@jJwl@Hk@N_AHe@hCcPVeBNuATuCT{CtAcRR_Dv@cUf@{NHsBDs@Ju@dDiQd@oBxA{FzEsS\\mAZ_AbGoNvGsOn@sArCiFf@gA^_AvEiOd@qAd@eAj@eAr@aAv@cAf@e@d@[nD{Ab@S`@Y^[b@i@Re@HWVaA\\qBXgBHkAHm@Lc@P]LU`@_@HQ?E?OCKIIIIGOGUCS@]@Sd@qDPk@BGBKb@s@LURW\\]DG@SP]JSZLFJFh@Jl@","legs":[{"km":33.6,"min":35},{"km":45.3,"min":35},{"km":50.4,"min":52}]}}};
+
+const TOWN_INFO = {
+  bodonal: { pop: "about 1,000", role: "Base", text: "Our base, about 12 minutes from Fregenal. It is not part of the comarca on the official lists. Look at the square, the shops, the pharmacy, the doctor's surgery, and the school. Bar La Higuera is at Avenida Constitución, 8." },
+  fregenal: { pop: "4,715", role: "Plot rank 1", text: "The service town for this side. Market on Tuesday on Calle Orihuela Grande. Templar castle with a bullring and a food market inside the walls. The entrance is the tourist office at Calle El Rollo, 1. Health center at Avenida Juan Carlos I, 2, telephone 924 70 12 50, with out-of-hours care. Train station on the Zafra to Huelva line. Olive groves and small holdings surround the town." },
+  higuera: { pop: "2,186", role: "Plot rank 1", text: "A white village with manor houses and many ham-drying houses. The Iberian pig center is in the Jesuit cloister. The Celtic hill fort of Castrejón de Capote is about 7 km away on the old N-435. Small holdings lie between the village and Fregenal." },
+  jerez: { pop: "9,095", role: "Capital", text: "The capital of the comarca, with the most shops, banks, and schools. Market on Wednesday. Templar fortress at Plaza Alcazaba, and the churches of San Bartolomé and San Miguel. Tourist office at Plaza San Agustín, 1. Health center at Barriada del Pomar, telephone 924 750 977. The hospital for this side appears to be in Badajoz city, 72 km away. Ask at the health center about urgent care at night." },
+  santaana: { pop: "1,090", role: "Plot rank 2", text: "The smallest municipality in Extremadura by area. Vegetable plots, chestnut woods, olives, and springs surround it. Much of the land near the village belongs to the municipality of Jerez, so Jerez decides the building rules there. It has a doctor's surgery. Note the shops and bars." },
+  matamoros: { pop: "337", role: "Plot rank 2", text: "A very small village in the same valley country as Valle de Santa Ana. Note which services it has, and drive the lanes around it slowly." },
+  oliva: { pop: "4,907", role: "Plot rank 4", text: "The second-largest town. Market on Monday at the fairground. Health center at Travesía del Prado, primary and secondary schools, a library. The economy is Iberian pigs, cork, and charcoal. Campo Oliva is 10,300 hectares of communal dehesa (oak pasture). Most land is in large estates." },
+  mombuey: { pop: "703", role: "Plot rank 4", text: "The smallest and most remote village on the western loop, next to Portugal. Note how far it feels from shops and health care." },
+  zahinos: { pop: "2,766", role: "Plot rank 4", text: "A dehesa village north of Oliva. We found little information about its services. Note the pharmacy, the bank, the school, and the food shops." },
+  salvaleon: { pop: "1,645", role: "Plot rank 3", text: "The northern edge of the comarca, in hill country. We found very little information about its services, and no plot listings. Note everything that you see." },
+  salvatierra: { pop: "1,546", role: "Plot rank 3", text: "A pottery village with more than twenty active workshops. The pottery museum on the Zafra road opens from 11:30 to 14:00 and from 16:30 to 18:00, Tuesday to Sunday. A castle stands on the hill to the south. It is closer to Zafra than the other villages." },
+  zafra: { pop: "about 16,000", role: "Outside the comarca", text: "The hospital for the Fregenal side is here, on the Carretera Badajoz-Granada, telephone 924 02 92 00. It has 90 beds and 6 operating rooms. Zafra also has the largest shops in the area. The old center is around Plaza Grande and Plaza Chica. The A-66 motorway passes next to the town." },
+  segura: { pop: "1,758", role: "Nearby, Tentudía comarca", text: "A hill village 7 minutes from Bodonal, with a castle of the Order of Santiago that is now a rural hotel. It has the secondary school for this group of villages, and buses to Badajoz and Seville. It lost 60 residents from 2022 to 2025. Look at the plots on the road to Fuentes de León." },
+  fuentes: { pop: "about 2,100", role: "Nearby, Tentudía comarca", text: "A village near the border with Huelva province. The Fuentes de León caves, a group of five, are a protected natural monument. It has a sports hall, a library, a tourist office, and a small theater. The nearest health center with care for 24 hours is in Fregenal, about 20 minutes away. Children go to Segura de León for secondary school." },
+  monesterio: { pop: "about 4,200", role: "Nearby, Tentudía comarca", text: "A town on the A-66 motorway, which is the fast road to Seville and to Zafra. It is known for Iberian ham and has a ham museum. Note the shops, the health center, and the fuel stations. The land around it is mostly dehesa. We did not research its services in detail." },
+  burguillos: { pop: "about 3,000", role: "On the way", text: "A town with a castle on the return route. It is outside the comarca." }
+};
+
+const DAYS = [
+  { id: "d21", day: "Mon 21", title: "Monday 21: the western loop", short: "Oliva, Mombuey, Zahínos",
+    summary: "Through the dehesa toward Portugal. This is one of the two long days.",
+    towns: ["oliva", "mombuey", "zahinos"],
+    plan: [
+      ["09:00", "Leave Bodonal. Drive through Fregenal and Jerez to Oliva de la Frontera."],
+      ["10:00", "Oliva de la Frontera. Weekly market at the fairground (Recinto Ferial), open until 14:00."],
+      ["11:00", "Walk the center: Plaza de España, Paseo de las Palmeras, San Marcos church. See the health center and the shops."],
+      ["12:15", "Drive to Valencia del Mombuey."],
+      ["12:45", "Valencia del Mombuey. Short walk and a coffee."],
+      ["13:20", "Drive to Zahínos."],
+      ["14:05", "Zahínos. Lunch and a walk."],
+      ["16:00", "Return to Bodonal before dark."]
+    ] },
+  { id: "d22", day: "Tue 22", title: "Tuesday 22: Fregenal and Higuera la Real", short: "Fregenal, Higuera",
+    summary: "The first-ranked area for plots of 2 to 5 hectares. Give it a full day.",
+    towns: ["fregenal", "higuera"],
+    plan: [
+      ["09:30", "Leave Bodonal."],
+      ["09:45", "Fregenal de la Sierra. Weekly market on Calle Orihuela Grande, open until 14:00."],
+      ["10:45", "Templar castle, bullring, and food market. Enter through the tourist office."],
+      ["12:00", "Town hall planning office. Ask about the minimum plot size for a house on rural land."],
+      ["12:45", "Services: health center, supermarkets, train station."],
+      ["14:00", "Lunch near the main square."],
+      ["16:00", "Drive to Higuera la Real and walk the center."],
+      ["17:00", "Drive the small lanes between Higuera and Fregenal before dark. Look at plot sizes, fences, wells, and power lines."]
+    ] },
+  { id: "d23", day: "Wed 23", title: "Wednesday 23: Jerez and the two Valles", short: "Jerez, the two Valles",
+    summary: "The capital of the comarca in the morning, the small-plot valleys in the afternoon.",
+    towns: ["jerez", "santaana", "matamoros"],
+    plan: [
+      ["09:15", "Leave Bodonal. Drive through Fregenal to Jerez de los Caballeros."],
+      ["10:00", "Jerez. Weekly market, open until 14:00, beside the Mercado de Abastos or in Plaza de Santiago."],
+      ["11:00", "Old town: San Bartolomé and San Miguel churches, then the Templar fortress."],
+      ["12:30", "Services: health center, supermarkets, banks, schools. Then the town hall planning office."],
+      ["14:00", "Lunch in Jerez."],
+      ["15:45", "Drive to Valle de Santa Ana and walk the village."],
+      ["16:30", "Drive to Valle de Matamoros. Walk the village and drive the lanes."],
+      ["17:45", "Return to Bodonal through Fregenal. Buy food there for the 24th and the 25th."]
+    ] },
+  { id: "d24", day: "Thu 24", title: "Thursday 24: close to base", short: "Segura, Fuentes",
+    summary: "A short morning in the two villages next to our base. Shops close at about 14:00 and most restaurants close at night.",
+    towns: ["segura", "fuentes", "bodonal"],
+    plan: [
+      ["Before", "Buy food for the 24th and the 25th on Wednesday evening in Fregenal, on the way back from Jerez."],
+      ["09:30", "Leave Bodonal for Segura de León."],
+      ["09:40", "Segura de León. Walk the center and go up to the castle. See the shops and the school."],
+      ["10:45", "Drive to Fuentes de León on the hill road. Look at the plots on the way."],
+      ["11:20", "Fuentes de León. Walk the center and have a coffee."],
+      ["12:15", "Return to Bodonal."],
+      ["13:00", "Walk Bodonal: square, shops, pharmacy, doctor's surgery, school."]
+    ] },
+  { id: "d25", day: "Fri 25", title: "Friday 25: rest day", short: "Rest",
+    summary: "Everything is closed. A walk on the tracks around Bodonal shows the land at a slow pace.",
+    towns: ["bodonal"],
+    plan: [
+      ["All day", "Rest. No driving."]
+    ] },
+  { id: "d26", day: "Sat 26", title: "Saturday 26: the northern loop", short: "Salvaleón, Salvatierra",
+    summary: "Go in the morning so that the shops are open. This is the second long day.",
+    towns: ["salvaleon", "salvatierra", "burguillos"],
+    plan: [
+      ["09:00", "Leave Bodonal. Drive through Jerez to Salvaleón."],
+      ["10:00", "Salvaleón. Walk the village while the shops are open."],
+      ["11:00", "Drive to Salvatierra de los Barros. The Pozo de las Nieves, an old snow well, is beside this road."],
+      ["11:40", "Salvatierra. Pottery museum, then one or two pottery workshops."],
+      ["13:00", "Walk the village and look at the castle on the hill."],
+      ["14:00", "Lunch in Salvatierra."],
+      ["16:00", "Return to Bodonal through Burguillos del Cerro."]
+    ] },
+  { id: "d27", day: "Sun 27", title: "Sunday 27: Monesterio and Zafra", short: "Monesterio, Zafra",
+    summary: "See the motorway town, then the hospital. Shops are closed, but the centers are busy at midday.",
+    towns: ["monesterio", "zafra"],
+    plan: [
+      ["09:45", "Leave Bodonal. Drive through Segura de León to Monesterio."],
+      ["10:20", "Monesterio. Walk the center and see the ham museum."],
+      ["11:30", "Drive north on the A-66 motorway to Zafra."],
+      ["12:10", "Hospital de Zafra, Carretera Badajoz-Granada. Look at access and parking."],
+      ["12:30", "Old center: Plaza Grande and Plaza Chica. A drink at the busy hour, then lunch."],
+      ["After lunch", "Return to Bodonal and time the trip from the hospital. The route table gives 52 minutes. Or continue on the A-66 motorway."]
+    ] }
+];
+
+const ES = {
+  towns: {
+    bodonal: { pop: "unos 1.000", role: "Base", text: "Nuestra base, a unos 12 minutos de Fregenal. No forma parte de la comarca según las listas oficiales. Fíjate en la plaza, las tiendas, la farmacia, el consultorio médico y el colegio. El Bar La Higuera está en la Avenida Constitución, 8." },
+    fregenal: { pop: "4.715", role: "Parcelas: prioridad 1", text: "El pueblo de servicios de esta zona. Mercadillo los martes en la calle Orihuela Grande. Castillo templario con una plaza de toros y un mercado de abastos dentro de las murallas. Se entra por la oficina de turismo, en la calle El Rollo, 1. Centro de salud en la Avenida Juan Carlos I, 2, teléfono 924 70 12 50, con atención continuada. Estación de tren en la línea Zafra-Huelva. Olivares y fincas pequeñas rodean el pueblo." },
+    higuera: { pop: "2.186", role: "Parcelas: prioridad 1", text: "Un pueblo blanco con casas señoriales y muchos secaderos de jamón. El centro de interpretación del cerdo ibérico está en el claustro de los jesuitas. El castro celta del Castrejón de Capote está a unos 7 km por la antigua N-435. Entre el pueblo y Fregenal hay fincas pequeñas." },
+    jerez: { pop: "9.095", role: "Capital", text: "La capital de la comarca, con la mayor oferta de tiendas, bancos y colegios. Mercadillo los miércoles. Fortaleza templaria en la Plaza Alcazaba e iglesias de San Bartolomé y San Miguel. Oficina de turismo en la Plaza San Agustín, 1. Centro de salud en la Barriada del Pomar, teléfono 924 750 977. El hospital de esta zona parece ser el de Badajoz capital, a 72 km. Pregunta en el centro de salud por las urgencias nocturnas." },
+    santaana: { pop: "1.090", role: "Parcelas: prioridad 2", text: "El municipio más pequeño de Extremadura por superficie. Lo rodean huertas, castañares, olivos y fuentes. Gran parte del terreno cercano al pueblo pertenece al término de Jerez, así que Jerez decide allí las normas urbanísticas. Tiene consultorio médico. Anota qué tiendas y bares hay." },
+    matamoros: { pop: "337", role: "Parcelas: prioridad 2", text: "Un pueblo muy pequeño, en la misma zona de valles que Valle de Santa Ana. Anota qué servicios tiene y recorre despacio los caminos de alrededor." },
+    oliva: { pop: "4.907", role: "Parcelas: prioridad 4", text: "El segundo pueblo más grande. Mercadillo los lunes en el recinto ferial. Centro de salud en la Travesía del Prado, colegio, instituto y biblioteca. La economía se basa en el cerdo ibérico, el corcho y el carbón vegetal. Campo Oliva son 10.300 hectáreas de dehesa comunal. La mayor parte del terreno son fincas grandes." },
+    mombuey: { pop: "703", role: "Parcelas: prioridad 4", text: "El pueblo más pequeño y apartado de la ruta oeste, junto a Portugal. Fíjate en lo lejos que queda de las tiendas y de la atención sanitaria." },
+    zahinos: { pop: "2.766", role: "Parcelas: prioridad 4", text: "Un pueblo de dehesa al norte de Oliva. Encontramos poca información sobre sus servicios. Anota si hay farmacia, banco, colegio y tiendas de alimentación." },
+    salvaleon: { pop: "1.645", role: "Parcelas: prioridad 3", text: "El extremo norte de la comarca, en zona de sierra. Encontramos muy poca información sobre sus servicios y ningún anuncio de parcelas. Anota todo lo que veas." },
+    salvatierra: { pop: "1.546", role: "Parcelas: prioridad 3", text: "Un pueblo alfarero con más de veinte alfares en activo. El Museo de la Alfarería, en la carretera de Zafra, abre de 11:30 a 14:00 y de 16:30 a 18:00, de martes a domingo. Hay un castillo en el cerro al sur del pueblo. Está más cerca de Zafra que los demás pueblos." },
+    zafra: { pop: "unos 16.000", role: "Fuera de la comarca", text: "Aquí está el hospital de la zona de Fregenal, en la Carretera Badajoz-Granada, teléfono 924 02 92 00. Tiene 90 camas y 6 quirófanos. Zafra tiene también las tiendas más grandes de la zona. El casco antiguo está en torno a la Plaza Grande y la Plaza Chica. La autovía A-66 pasa junto a la ciudad." },
+    segura: { pop: "1.758", role: "Cerca, comarca de Tentudía", text: "Un pueblo de sierra a 7 minutos de Bodonal, con un castillo de la Orden de Santiago que hoy es un hotel rural. Tiene el instituto de este grupo de pueblos y autobuses a Badajoz y Sevilla. Perdió 60 habitantes entre 2022 y 2025. Fíjate en las parcelas de la carretera a Fuentes de León." },
+    fuentes: { pop: "unos 2.100", role: "Cerca, comarca de Tentudía", text: "Un pueblo cerca del límite con la provincia de Huelva. Las Cuevas de Fuentes de León, un conjunto de cinco, son Monumento Natural protegido. Tiene polideportivo, biblioteca, oficina de turismo y un pequeño teatro. El centro de salud con atención 24 horas más cercano está en Fregenal, a unos 20 minutos. Los alumnos van al instituto de Segura de León." },
+    monesterio: { pop: "unos 4.200", role: "Cerca, comarca de Tentudía", text: "Un pueblo junto a la autovía A-66, la vía rápida a Sevilla y a Zafra. Es conocido por el jamón ibérico y tiene un museo del jamón. Anota las tiendas, el centro de salud y las gasolineras. El terreno de alrededor es sobre todo dehesa. No investigamos sus servicios en detalle." },
+    burguillos: { pop: "unos 3.000", role: "De paso", text: "Un pueblo con castillo en la ruta de vuelta. Está fuera de la comarca." }
+  },
+  days: {
+    d21: { day: "Lun 21", title: "Lunes 21: la ruta oeste", short: "Oliva, Mombuey, Zahínos",
+      summary: "Por la dehesa hacia Portugal. Es uno de los dos días largos.",
+      plan: [
+        ["09:00", "Salida de Bodonal. Por Fregenal y Jerez hasta Oliva de la Frontera."],
+        ["10:00", "Oliva de la Frontera. Mercadillo semanal en el recinto ferial, abierto hasta las 14:00."],
+        ["11:00", "Paseo por el centro: Plaza de España, Paseo de las Palmeras, iglesia de San Marcos. Ver el centro de salud y las tiendas."],
+        ["12:15", "En coche a Valencia del Mombuey."],
+        ["12:45", "Valencia del Mombuey. Paseo corto y un café."],
+        ["13:20", "En coche a Zahínos."],
+        ["14:05", "Zahínos. Comida y paseo."],
+        ["16:00", "Vuelta a Bodonal antes de que anochezca."]
+      ] },
+    d22: { day: "Mar 22", title: "Martes 22: Fregenal e Higuera la Real", short: "Fregenal, Higuera",
+      summary: "La zona con más probabilidad de parcelas de 2 a 5 hectáreas. Merece el día entero.",
+      plan: [
+        ["09:30", "Salida de Bodonal."],
+        ["09:45", "Fregenal de la Sierra. Mercadillo semanal en la calle Orihuela Grande, abierto hasta las 14:00."],
+        ["10:45", "Castillo templario, plaza de toros y mercado de abastos. Se entra por la oficina de turismo."],
+        ["12:00", "Oficina de urbanismo del ayuntamiento. Preguntar por la superficie mínima para construir una vivienda en suelo rústico."],
+        ["12:45", "Servicios: centro de salud, supermercados, estación de tren."],
+        ["14:00", "Comida cerca de la plaza principal."],
+        ["16:00", "En coche a Higuera la Real y paseo por el centro."],
+        ["17:00", "Recorrer los caminos entre Higuera y Fregenal antes de que anochezca. Fijarse en el tamaño de las parcelas, los cercados, los pozos y los tendidos eléctricos."]
+      ] },
+    d23: { day: "Mié 23", title: "Miércoles 23: Jerez y los dos Valles", short: "Jerez, los dos Valles",
+      summary: "La capital de la comarca por la mañana y los valles de parcelas pequeñas por la tarde.",
+      plan: [
+        ["09:15", "Salida de Bodonal. Por Fregenal hasta Jerez de los Caballeros."],
+        ["10:00", "Jerez. Mercadillo semanal, abierto hasta las 14:00, junto al Mercado de Abastos o en la Plaza de Santiago."],
+        ["11:00", "Casco antiguo: iglesias de San Bartolomé y San Miguel, y después la fortaleza templaria."],
+        ["12:30", "Servicios: centro de salud, supermercados, bancos, colegios. Después, la oficina de urbanismo del ayuntamiento."],
+        ["14:00", "Comida en Jerez."],
+        ["15:45", "En coche a Valle de Santa Ana y paseo por el pueblo."],
+        ["16:30", "En coche a Valle de Matamoros. Paseo por el pueblo y recorrido por los caminos."],
+        ["17:45", "Vuelta a Bodonal por Fregenal. Comprar allí comida para el 24 y el 25."]
+      ] },
+    d24: { day: "Jue 24", title: "Jueves 24: cerca de la base", short: "Segura, Fuentes",
+      summary: "Una mañana corta en los dos pueblos vecinos de nuestra base. Las tiendas cierran sobre las 14:00 y casi todos los restaurantes cierran por la noche.",
+      plan: [
+        ["Antes", "Comprar comida para el 24 y el 25 el miércoles por la tarde en Fregenal, a la vuelta de Jerez."],
+        ["09:30", "Salida de Bodonal hacia Segura de León."],
+        ["09:40", "Segura de León. Paseo por el centro y subida al castillo. Ver las tiendas y el instituto."],
+        ["10:45", "En coche a Fuentes de León por la carretera de la sierra. Fijarse en las parcelas del camino."],
+        ["11:20", "Fuentes de León. Paseo por el centro y un café."],
+        ["12:15", "Vuelta a Bodonal."],
+        ["13:00", "Paseo por Bodonal: plaza, tiendas, farmacia, consultorio médico, colegio."]
+      ] },
+    d25: { day: "Vie 25", title: "Viernes 25: día de descanso", short: "Descanso",
+      summary: "Todo está cerrado. Un paseo por los caminos de Bodonal permite ver el campo con calma.",
+      plan: [
+        ["Todo el día", "Descanso. Sin coche."]
+      ] },
+    d26: { day: "Sáb 26", title: "Sábado 26: la ruta norte", short: "Salvaleón, Salvatierra",
+      summary: "Mejor por la mañana, con las tiendas abiertas. Es el segundo día largo.",
+      plan: [
+        ["09:00", "Salida de Bodonal. Por Jerez hasta Salvaleón."],
+        ["10:00", "Salvaleón. Paseo por el pueblo con las tiendas abiertas."],
+        ["11:00", "En coche a Salvatierra de los Barros. El Pozo de las Nieves, un antiguo nevero, está junto a esta carretera."],
+        ["11:40", "Salvatierra. Museo de la Alfarería y después uno o dos alfares."],
+        ["13:00", "Paseo por el pueblo y vista del castillo en el cerro."],
+        ["14:00", "Comida en Salvatierra."],
+        ["16:00", "Vuelta a Bodonal por Burguillos del Cerro."]
+      ] },
+    d27: { day: "Dom 27", title: "Domingo 27: Monesterio y Zafra", short: "Monesterio, Zafra",
+      summary: "Primero el pueblo de la autovía y después el hospital. Las tiendas están cerradas, pero los centros se animan a mediodía.",
+      plan: [
+        ["09:45", "Salida de Bodonal. Por Segura de León hasta Monesterio."],
+        ["10:20", "Monesterio. Paseo por el centro y visita al museo del jamón."],
+        ["11:30", "Por la autovía A-66 hacia el norte hasta Zafra."],
+        ["12:10", "Hospital de Zafra, Carretera Badajoz-Granada. Ver el acceso y el aparcamiento."],
+        ["12:30", "Casco antiguo: Plaza Grande y Plaza Chica. Una caña a la hora del aperitivo y después la comida."],
+        ["Después de comer", "Vuelta a Bodonal cronometrando el trayecto desde el hospital. La tabla de la ruta indica 52 minutos. O seguir viaje por la autovía A-66."]
+      ] }
+  }
+};
+
+const UI = {
+  en: {
+    h1: "Sierra Suroeste scouting trip",
+    intro: "December 21 to 27, 2026. Base: Bodonal de la Sierra. Select a day to see the plan, the map, and the car route.",
+    dayDone: "Day completed", plan: "Plan for the day", towns: "Towns for this day", notes: "Your notes",
+    notesSub: "The page saves notes and ticks in this browser on this device only. Export them to share them or to keep a copy.",
+    export: "Export notes as a text file", import: "Import notes", backup: "Save a backup (JSON)",
+    disclaimer: "Drive distances and times come from OpenStreetMap routing. Real times change with fog, traffic, and stops. The map needs an internet connection.",
+    progress: (v, n, dn, dt, km, t, dkm) => "<b>" + v + " of " + n + "</b> comarca towns visited. <b>" + dn + " of " + dt + "</b> days completed.<br>Whole trip: <b>" + km + " km</b> and <b>" + t + "</b> at the wheel. Completed days: <b>" + dkm + " km</b>.",
+    noRoute: "No car route today. The map shows the ten municipalities of the comarca. Dashed outlines are nearby municipalities outside the comarca.",
+    to: " to ", totalKm: "total distance by car", totalTime: "total time at the wheel", leg: "Leg", distance: "Distance", time: "Time",
+    population: "population", visited: "Visited", notesFor: n => "Notes for " + n + ": signal, shops, people, plots, your score from 1 to 5", saved: "Saved",
+    expTitle: "Sierra Suroeste trip notes", expDays: "Days completed: ", none: "none", expVisited: " (visited)", noNotes: "No notes.",
+    confirmImport: "Replace the notes and ticks on this device with the backup file?", badFile: "The file is not a valid backup.",
+    layers: ["Streets", "Terrain", "Satellite", "OpenStreetMap"]
+  },
+  es: {
+    h1: "Viaje de reconocimiento por la Sierra Suroeste",
+    intro: "Del 21 al 27 de diciembre de 2026. Base: Bodonal de la Sierra. Elige un día para ver el plan, el mapa y la ruta en coche.",
+    dayDone: "Día completado", plan: "Plan del día", towns: "Pueblos de este día", notes: "Tus notas",
+    notesSub: "La página guarda las notas y las marcas solo en este navegador y en este dispositivo. Expórtalas para compartirlas o para tener una copia.",
+    export: "Exportar notas como archivo de texto", import: "Importar notas", backup: "Guardar copia de seguridad (JSON)",
+    disclaimer: "Las distancias y los tiempos en coche proceden del cálculo de rutas de OpenStreetMap. Los tiempos reales cambian con la niebla, el tráfico y las paradas. El mapa necesita conexión a internet.",
+    progress: (v, n, dn, dt, km, t, dkm) => "<b>" + v + " de " + n + "</b> pueblos de la comarca visitados. <b>" + dn + " de " + dt + "</b> días completados.<br>Viaje completo: <b>" + km + " km</b> y <b>" + t + "</b> al volante. Días completados: <b>" + dkm + " km</b>.",
+    noRoute: "Hoy no hay ruta en coche. El mapa muestra los diez municipios de la comarca. Los contornos discontinuos son municipios cercanos de fuera de la comarca.",
+    to: " a ", totalKm: "distancia total en coche", totalTime: "tiempo total al volante", leg: "Tramo", distance: "Distancia", time: "Tiempo",
+    population: "población", visited: "Visitado", notesFor: n => "Notas de " + n + ": cobertura, tiendas, gente, parcelas, tu puntuación del 1 al 5", saved: "Guardado",
+    expTitle: "Notas del viaje por la Sierra Suroeste", expDays: "Días completados: ", none: "ninguno", expVisited: " (visitado)", noNotes: "Sin notas.",
+    confirmImport: "¿Sustituir las notas y las marcas de este dispositivo por las de la copia de seguridad?", badFile: "El archivo no es una copia de seguridad válida.",
+    layers: ["Callejero", "Relieve", "Satélite", "OpenStreetMap"]
+  }
+};
+
+const COMARCA = ["jerez", "fregenal", "higuera", "oliva", "zahinos", "mombuey", "santaana", "matamoros", "salvaleon", "salvatierra"];
+const KEY = "sierra-suroeste-trip-v1";
+let state = { visited: {}, done: {}, notes: {}, current: "d21", lang: (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en" };
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+if (state.lang !== "es") state.lang = "en";
+const tr = k => UI[state.lang][k];
+const townInfo = k => state.lang === "es" ? ES.towns[k] : TOWN_INFO[k];
+const loc = d => state.lang === "es" ? Object.assign({}, d, ES.days[d.id]) : d;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+function decode(str) {
+  let i = 0, lat = 0, lng = 0; const out = [];
+  while (i < str.length) {
+    for (const which of [0, 1]) {
+      let shift = 0, result = 0, b;
+      do { b = str.charCodeAt(i++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      const d = (result & 1) ? ~(result >> 1) : (result >> 1);
+      if (which === 0) lat += d; else lng += d;
+    }
+    out.push([lat / 1e5, lng / 1e5]);
+  }
+  return out;
+}
+function fmtMin(m) { m = Math.round(m); const h = Math.floor(m / 60); return h ? h + " h " + String(m % 60).padStart(2, "0") + " min" : m + " min"; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+const map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.25 });
+const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+const baseList = [
+  L.tileLayer(esri + "World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: "Tiles &copy; Esri and its data providers" }),
+  L.tileLayer(esri + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: "Tiles &copy; Esri and its data providers" }),
+  L.tileLayer(esri + "World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: "Tiles &copy; Esri and its data providers" }),
+  L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "&copy; OpenStreetMap contributors" })
+];
+baseList[0].addTo(map);
+let layerCtl = null;
+function renderLayerCtl() {
+  if (layerCtl) layerCtl.remove();
+  const o = {}; tr("layers").forEach((n, i) => o[n] = baseList[i]);
+  layerCtl = L.control.layers(o, null, { position: "topright" }).addTo(map);
+}
+const comarcaLayer = L.layerGroup().addTo(map);
+const dayLayer = L.layerGroup().addTo(map);
+const polys = {};
+for (const k of COMARCA) {
+  polys[k] = L.geoJSON(DATA.towns[k].geo, { style: { color: "#8a6f4d", weight: 1.5, fillColor: "#d9c29c", fillOpacity: 0.22 } }).addTo(comarcaLayer);
+}
+const comarcaBounds = L.featureGroup(Object.values(polys)).getBounds();
+const NEARBY = ["bodonal", "segura", "fuentes", "monesterio"];
+for (const k of NEARBY) {
+  polys[k] = L.geoJSON(DATA.towns[k].geo, { style: { color: "#8a6f4d", weight: 1.2, dashArray: "5 5", fillColor: "#d9c29c", fillOpacity: 0.12 } }).addTo(comarcaLayer);
+}
+const AREAS = COMARCA.concat(NEARBY);
+
+function renderNav() {
+  const nav = document.getElementById("days"); nav.innerHTML = "";
+  for (const d0 of DAYS) {
+    const d = loc(d0);
+    const b = document.createElement("button");
+    b.className = (d.id === state.current ? "active " : "") + (state.done[d.id] ? "done" : "");
+    b.innerHTML = '<span class="d">' + esc(d.day) + '</span><span class="s">' + esc(d.short) + "</span>";
+    b.onclick = () => { state.current = d.id; save(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    nav.appendChild(b);
+  }
+  const v = COMARCA.filter(k => state.visited[k]).length;
+  const dn = DAYS.filter(d => state.done[d.id]).length;
+  let tripKm = 0, tripMin = 0, doneKm = 0;
+  for (const d of DAYS) { const r = DATA.routes[d.id]; if (!r) continue; tripKm += r.km; tripMin += r.min; if (state.done[d.id]) doneKm += r.km; }
+  document.getElementById("progress").innerHTML = tr("progress")(v, COMARCA.length, dn, DAYS.length, Math.round(tripKm), fmtMin(tripMin), Math.round(doneKm));
+}
+
+function renderMap(d) {
+  dayLayer.clearLayers();
+  for (const k of AREAS) {
+    const on = d.towns.includes(k);
+    polys[k].setStyle({ fillColor: state.visited[k] ? "#7fb38f" : (on ? "#e2a57f" : "#d9c29c"), fillOpacity: on ? 0.45 : (state.visited[k] ? 0.35 : 0.18), weight: on ? 2.5 : 1.2, color: on ? "#b4532a" : "#8a6f4d" });
+  }
+  const r = DATA.routes[d.id];
+  let bounds = L.latLngBounds(comarcaBounds.getSouthWest(), comarcaBounds.getNorthEast());
+  const numbered = {};
+  if (r) {
+    const pts = decode(r.poly);
+    L.polyline(pts, { color: "#ffffff", weight: 8, opacity: 0.9 }).addTo(dayLayer);
+    const line = L.polyline(pts, { color: "#b4532a", weight: 4.5, opacity: 0.95 }).addTo(dayLayer);
+    if (window.innerWidth < 600) bounds = L.latLngBounds(line.getBounds().getSouthWest(), line.getBounds().getNorthEast());
+    else bounds.extend(line.getBounds());
+    r.wps.forEach((k, i) => { if (i < r.wps.length - 1 || k !== r.wps[0]) (numbered[k] = numbered[k] || []).push(i === 0 ? "B" : i); });
+  }
+  for (const k of d.towns) if (polys[k]) bounds.extend(polys[k].getBounds());
+  for (const k in DATA.towns) {
+    const t = DATA.towns[k];
+    if (numbered[k]) {
+      const icon = L.divIcon({ className: "", html: '<div class="stopicon' + (state.visited[k] ? " v" : "") + '">' + numbered[k][0] + "</div>", iconSize: [22, 22], iconAnchor: [11, 11] });
+      L.marker([t.lat, t.lon], { icon }).bindTooltip(t.name, { permanent: true, direction: "right", offset: [10, 0], className: "lbl" }).addTo(dayLayer);
+    } else {
+      L.circleMarker([t.lat, t.lon], { radius: 5, color: "#fff", weight: 1.5, fillColor: state.visited[k] ? "#3d7a4f" : "#6f6a61", fillOpacity: 1 })
+        .bindTooltip(t.name, { permanent: d.towns.includes(k) || !r, direction: "right", offset: [6, 0], className: "lbl" }).addTo(dayLayer);
+    }
+  }
+  map.invalidateSize(); map.fitBounds(bounds, { padding: [10, 10] });
+
+  const box = document.getElementById("routeBox");
+  if (!r) { box.innerHTML = '<p class="note">' + esc(tr("noRoute")) + '</p>'; return; }
+  let rows = "";
+  r.legs.forEach((l, i) => {
+    rows += "<tr><td><span class='legno'>" + (i + 1) + "</span>" + esc(DATA.towns[r.wps[i]].name) + tr("to") + esc(DATA.towns[r.wps[i + 1]].name) + "</td><td class='num'>" + l.km.toFixed(1) + " km</td><td class='num'>" + fmtMin(l.min) + "</td></tr>";
+  });
+  box.innerHTML = '<div class="totals"><div><span class="n">' + Math.round(r.km) + ' km</span><span class="l">' + tr("totalKm") + '</span></div><div><span class="n">' + fmtMin(r.min) + '</span><span class="l">' + tr("totalTime") + '</span></div></div>' +
+    "<table><thead><tr><th>" + tr("leg") + "</th><th class='num'>" + tr("distance") + "</th><th class='num'>" + tr("time") + "</th></tr></thead><tbody>" + rows + "</tbody></table>";
+}
+
+function renderTowns(d) {
+  const wrap = document.getElementById("towns"); wrap.innerHTML = "";
+  for (const k of d.towns) {
+    const t = DATA.towns[k], info = townInfo(k);
+    const el = document.createElement("div");
+    el.className = "town" + (state.visited[k] ? " visited" : "");
+    el.innerHTML = '<div class="head"><div><h4>' + esc(t.name) + '</h4><span class="meta">' + esc(info.role) + " · " + tr("population") + " " + esc(info.pop) + '</span></div>' +
+      '<label class="toggle' + (state.visited[k] ? " on" : "") + '"><input type="checkbox"' + (state.visited[k] ? " checked" : "") + "> " + tr("visited") + "</label></div>" +
+      "<p>" + esc(info.text) + "</p>" +
+      '<textarea placeholder="' + esc(tr("notesFor")(t.name)) + '"></textarea><span class="saved"></span>';
+    const cb = el.querySelector("input"), ta = el.querySelector("textarea"), sv = el.querySelector(".saved");
+    ta.value = state.notes[k] || "";
+    cb.onchange = () => { state.visited[k] = cb.checked; save(); render(); };
+    let timer;
+    ta.oninput = () => { state.notes[k] = ta.value; save(); sv.textContent = tr("saved"); clearTimeout(timer); timer = setTimeout(() => sv.textContent = "", 1200); };
+    wrap.appendChild(el);
+  }
+}
+
+function render() {
+  const d = loc(DAYS.find(x => x.id === state.current) || DAYS[0]);
+  document.documentElement.lang = state.lang;
+  document.title = tr("h1");
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = tr(el.dataset.i18n); });
+  document.querySelectorAll(".langs button").forEach(b => { b.classList.toggle("on", b.dataset.lang === state.lang); b.onclick = () => { state.lang = b.dataset.lang; save(); render(); }; });
+  renderLayerCtl();
+  renderNav();
+  document.getElementById("dayTitle").textContent = d.title;
+  document.getElementById("daySummary").textContent = d.summary;
+  const cb = document.getElementById("dayDone"), lbl = document.getElementById("dayDoneLbl");
+  cb.checked = !!state.done[d.id]; lbl.classList.toggle("on", cb.checked);
+  cb.onchange = () => { state.done[d.id] = cb.checked; save(); render(); };
+  document.getElementById("timeline").innerHTML = d.plan.map(p => '<li><span class="t">' + esc(p[0]) + "</span><span>" + esc(p[1]) + "</span></li>").join("");
+  renderTowns(d);
+  renderMap(d);
+}
+
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+document.getElementById("exportBtn").onclick = () => {
+  let out = tr("expTitle") + "\n\n";
+  out += tr("expDays") + (DAYS.filter(d => state.done[d.id]).map(d => loc(d).day).join(", ") || tr("none")) + "\n\n";
+  for (const k in DATA.towns) {
+    if (!state.notes[k] && !state.visited[k]) continue;
+    out += DATA.towns[k].name + (state.visited[k] ? tr("expVisited") : "") + "\n" + (state.notes[k] || tr("noNotes")) + "\n\n";
+  }
+  download("sierra-suroeste-notes.txt", out, "text/plain");
+};
+document.getElementById("exportJsonBtn").onclick = () => download("sierra-suroeste-backup.json", JSON.stringify(state, null, 2), "application/json");
+document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+document.getElementById("importFile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(txt => {
+    try {
+      const s = JSON.parse(txt);
+      if (!confirm(tr("confirmImport"))) return;
+      state = Object.assign({ visited: {}, done: {}, notes: {}, current: "d21", lang: state.lang }, s); save(); render();
+    } catch (err) { alert(tr("badFile")); }
+  });
+};
+
+render();
+</script>
+</body>
+</html>
