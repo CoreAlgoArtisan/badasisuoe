@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -349,9 +349,9 @@ const UI = {
 
 const COMARCA = ["jerez", "fregenal", "higuera", "oliva", "zahinos", "mombuey", "santaana", "matamoros", "salvaleon", "salvatierra"];
 const KEY = "sierra-suroeste-trip-v1";
-let state = { visited: {}, done: {}, notes: {}, current: "d21", lang: (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en" };
+let state = { visited: {}, done: {}, notes: {}, current: "d21", lang: "es" };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
-if (state.lang !== "es") state.lang = "en";
+if (state.lang !== "en") state.lang = "es";
 const tr = k => UI[state.lang][k];
 const townInfo = k => state.lang === "es" ? ES.towns[k] : TOWN_INFO[k];
 const loc = d => state.lang === "es" ? Object.assign({}, d, ES.days[d.id]) : d;
